@@ -1,20 +1,28 @@
 #!/bin/bash
 # Copy to repo root before use: cp scripts/autobackup.sample.sh autobackup.sh
+
+set -euo pipefail
+
 export PATH="$HOME/.local/bin:$PATH"
 
 dir="$(dirname "$(realpath "$0")")"
 
 echo "Directory is ${dir}"
 
-# n8n volume backup (non-interactive)
-fuelrod-backup n8n-backup --no-interactive
+cd "$dir"
 
-# PostgreSQL backup (non-interactive)
-# Runs from the repo root so _find_config_file() picks up .backup in cwd
-fuelrod-backup backup --db-type postgres --no-interactive
+echo "Starting n8n backup..."
 
-# MariaDB backup (non-interactive)
+fuelrod-backup n8n-backup --no-interactive && \
+
+echo "Starting PostgreSQL backup..."
+fuelrod-backup backup --db-type postgres --no-interactive && \
+
+echo "Starting MariaDB backup..."
 fuelrod-backup backup --db-type mariadb --no-interactive
 
 # Sync backups to Google Drive via rclone
-#fuelrod-backup gdrive-sync
+# Uncomment to include in the chain:
+# fuelrod-backup gdrive-sync
+
+echo "All backups completed successfully."
