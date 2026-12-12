@@ -248,6 +248,12 @@ s3.munywele.co.ke {
 	import ../disallowed-basic.caddy
 	import ../headers/security-headers.caddy
 	import ../errors.caddy
+
+	request_body {
+		max_size 1GB
+	}
+
+
 	reverse_proxy 127.0.0.1:9612 {
 		import ../headers/proxy-headers.caddy
 	}
