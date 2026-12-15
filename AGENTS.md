@@ -37,3 +37,17 @@
 - Commit only when requested. Use Conventional Commits and split unrelated changes; `fix:` drives patch releases, `feat:` minor releases, and breaking changes must use `!` and/or a `BREAKING CHANGE:` footer.
 - Both `.github/workflows/release.yml` and `bump-and-tag.yml` currently tag and release on pushes to `main`; account for both when changing release automation.
 - If the SonarQube MCP is available, follow `.github/instructions/sonarqube_mcp.instructions.md`, including disabling automatic analysis during edits and analyzing changed code before re-enabling it.
+
+## Layout And Extra Commands
+
+- `scripts/validate-compose.sh [stack ...]` renders every stack and is run by CI (`validate-compose.yml`).
+- Deploy order: `databases` → `cache` → consumers; `akilimo` before `akilimo-mcp` and `use-uptake`. Other stacks are order independent.
+- `scripts/deploy-caddy.sh` (root-only) installs `config/caddy` into `/etc/caddy` and hard-restarts Caddy. Only backup samples exist (`scripts/autobackup.sample.sh`); `db-backup/`, `db-restore/`, `uploads/` and `downloads/` hold data and stay out of Git.
+- `stacks/<name>/docker-compose.yml` is self-contained (no `include:`); bind paths are relative to it, so shared config is `../../config/...`.
+- `config/caddy/` holds the host Caddyfile, with per-domain snippets in `snippets/domains/*.caddy` and a custom Caddy build (see `docs/caddy-builder.md`).
+- `config/supervisor/<app>/` has one `.conf` per process for Laravel apps (Fuelrod, Fees, Akilimo), bind-mounted into containers.
+- `config/monitoring/` holds Prometheus, Loki, Grafana and Alloy (`agent/config.alloy`); `config/init/pgsql/` holds Postgres init scripts.
+- `docs/` (ports, Redis instances, MQTT, deployment) may be stale; prefer compose files.
+- Fuelrod is split into `fuelrod-api` and `fuelrod-portal`; Fees into `fees-prod` and `fees-dev`.
+- Each stack has a gitignored `.env` and a tracked `.env.example`; stacks sharing Postgres credentials must match `stacks/databases/.env`.
+- SonarQube MCP: use USER tokens (project tokens give "Not authorized") and find project keys with `search_my_sonarqube_projects`.
