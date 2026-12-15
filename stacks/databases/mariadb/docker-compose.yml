@@ -22,7 +22,7 @@ services:
     image: mariadb:12.3
     restart: unless-stopped
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     environment:
       MARIADB_ROOT_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD is required}
       MARIADB_DATABASE: ${MARIADB_DATABASE:?MARIADB_DATABASE is required}

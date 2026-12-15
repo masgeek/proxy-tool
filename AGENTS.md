@@ -28,7 +28,7 @@
 - Netdata uses host PID/network access, the Docker socket, `SYS_ADMIN`, and `SYS_PTRACE`; its web listener is constrained to `127.0.0.1` and exposed publicly only through Caddy.
 - The monitoring stack includes privileged cAdvisor; its Docker and host mounts are intentional and should not be removed without replacing the container dashboard.
 - Grafana is the browser UI for Loki logs; its Caddy route is `logs.munywele.co.ke` and the app is bound to `127.0.0.1:9600`.
-- Do not assume host ports are private: PostgreSQL `5432`, MariaDB `3306`, MSSQL `1433`, and Mailpit SMTP `1025` currently bind all interfaces.
+- Database ports (PostgreSQL `5432`, PgBouncer `6432`, MariaDB `3306`, MSSQL `1433`) bind `127.0.0.1` only; other stacks reach them over `dokploy-network`. Mailpit SMTP `1025` still binds all interfaces.
 
 ## Safety And Workflow
 
@@ -36,7 +36,7 @@
 - Do not run `scripts/dokploy-uninstaller.sh` during normal work; it removes all Docker containers, networks, volumes, configs, and secrets on the host.
 - Do not run `scripts/auto-git-backup.sh` during normal work; it stages all files, commits, rebases, pushes, changes global Git configuration, and may remove a Git lock.
 - Commit only when requested. Use Conventional Commits and split unrelated changes; `fix:` drives patch releases, `feat:` minor releases, and breaking changes must use `!` and/or a `BREAKING CHANGE:` footer.
-- Both `.github/workflows/release.yml` and `bump-and-tag.yml` currently tag and release on pushes to `main`; account for both when changing release automation.
+- `.github/workflows/release.yml` is the only workflow that tags and releases on pushes to `main`.
 - If the SonarQube MCP is available, follow `.github/instructions/sonarqube_mcp.instructions.md`, including disabling automatic analysis during edits and analyzing changed code before re-enabling it.
 
 ## Layout And Extra Commands
