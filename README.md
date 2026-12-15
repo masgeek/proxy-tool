@@ -87,7 +87,7 @@ Bind mount paths in each compose file are **relative to that compose file's dire
 
 ### PostgreSQL Initialisation
 
-On first start (empty data volume) postgres runs `config/init/pgsql/` in sorted order:
+On first start (empty data volume) postgres runs `stacks/databases/postgres/init/` in sorted order:
 
 | Script | Purpose |
 |---|---|
@@ -129,7 +129,7 @@ done
 docker network create dokploy-network
 
 # 2. Databases — must be first for PostgreSQL/MariaDB consumers
-docker compose -f stacks/databases/docker-compose.yml up -d
+docker compose -f stacks/databases/postgres/docker-compose.yml up -d
 
 # 3. Cache — separate Redis stack
 docker compose -f stacks/cache/docker-compose.yml up -d
@@ -227,7 +227,7 @@ Use the stack-local guide when configuring or troubleshooting a specific stack:
 
 ## Environment Files
 
-Each stack has its own `.env` (gitignored) sourced from `.env.example`. Stacks sharing postgres credentials must use matching values — copy from `stacks/databases/.env`.
+Each stack has its own `.env` (gitignored) sourced from `.env.example`. Stacks sharing postgres credentials must use matching values — copy from `stacks/databases/postgres/.env`.
 
 | Stack | Key variables |
 |---|---|

@@ -1,6 +1,6 @@
 name: "farm"
 
-# Farm Manager stack — deploy AFTER the databases stack.
+# Farm Manager stack — deploy AFTER the postgres stack.
 # postgres is reachable via the shared 'dokploy-network' network.
 # The 'uploads' volume is created by the fuelrod stack and shared here.
 

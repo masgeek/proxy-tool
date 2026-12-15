@@ -2,7 +2,7 @@ name: "keycloak"
 
 # Identity and access management stack — deploy AFTER postgres is running.
 # The 'keycloak' database must exist in postgres (add it to ADDITIONAL_DBS
-# in the databases stack .env). Postgres is reachable via 'dokploy-network'.
+# in the postgres stack .env). Postgres is reachable via 'dokploy-network'.
 
 networks:
   internal:

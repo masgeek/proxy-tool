@@ -1,8 +1,10 @@
-name: "databases"
+name: "postgres"
 
-# Deploy this stack FIRST before any application stack.
-# All databases join the 'dokploy-network' network so services in other
-# Coolify resources can reach them by hostname.
+# Deploy this stack FIRST: all postgres consumers depend on it.
+# Deployed on its own: docker compose -f stacks/databases/postgres/docker-compose.yml up -d
+# Joins 'dokploy-network' so other stacks reach it by hostname.
+#
+# PostgreSQL + PgBouncer.
 
 networks:
   internal:
@@ -16,15 +18,12 @@ volumes:
   pgdata-main:
     driver: local
     name: pgdata-main
-  maria_db:
-    driver: local
-    name: maria_db
-  db-backup:
-    driver: local
-    name: db-backup
   pgbouncer-data:
     driver: local
     name: pgbouncer-data
+  db-backup:
+    driver: local
+    name: db-backup
 
 services:
   postgres:
@@ -45,9 +44,12 @@ services:
       - "5432:5432"
     volumes:
       - pgdata-main:/var/lib/postgresql/data
-      - ../../config/init/pgsql:/docker-entrypoint-initdb.d
       - type: bind
-        source: ./postgres/postgres.conf
+        source: ./init
+        target: /docker-entrypoint-initdb.d
+        read_only: true
+      - type: bind
+        source: ./postgres.conf
         target: /etc/postgresql/postgresql.conf
         read_only: true
     command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
@@ -95,34 +97,3 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
-
-  maria:
-    container_name: maria
-    hostname: maria
-    image: mariadb:12.3
-    restart: unless-stopped
-    ports:
-      - "3306:3306"
-    environment:
-      MARIADB_ROOT_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD is required}
-      MARIADB_DATABASE: ${MARIADB_DATABASE:?MARIADB_DATABASE is required}
-      MARIADB_USER: ${MARIADB_USER:?MARIADB_USER is required}
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD is required}
-      MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "no"
-    volumes:
-      - maria_db:/var/lib/mysql
-      - ./mariadb:/etc/mysql/conf.d
-    networks:
-      - dokploy-network
-      - internal
-    deploy:
-      resources:
-        limits:
-          memory: 2g
-          cpus: "2.0"
-    healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 60s
-      timeout: 10s
-      retries: 5
-      start_period: 40s

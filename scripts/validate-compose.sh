@@ -14,7 +14,7 @@
 # having to maintain a list of them here.
 #
 # Usage: scripts/validate-compose.sh [stack ...]
-#   With no arguments every stack under stacks/ is checked.
+#   With no arguments every compose file under stacks/ is checked (nested ones as e.g. databases/postgres).
 
 set -uo pipefail
 
@@ -69,7 +69,7 @@ render_stack() {
 
   for ((attempt = 1; attempt <= MAX_ATTEMPTS; attempt++)); do
     if output="$(docker compose --env-file "$env_file" -f "$compose" config --quiet 2>&1)"; then
-      printf '  ok    %-14s (env: %s)\n' "$name" "$(basename "$env_src")"
+      printf '  ok    %-24s (env: %s)\n' "$name" "$(basename "$env_src")"
       rm -f "$env_file"
       return 0
     fi
@@ -80,7 +80,7 @@ render_stack() {
       awk '{print $3}' | sort -u)"
 
     if [[ -z "$missing" ]]; then
-      printf '  FAIL  %-14s\n' "$name"
+      printf '  FAIL  %-24s\n' "$name"
       printf '%s\n' "$output" | sed 's/^/        /'
       rm -f "$env_file"
       return 1
@@ -96,7 +96,7 @@ render_stack() {
     echo "  note: ${name} needs${injected}, injected a placeholder"
   done
 
-  printf '  FAIL  %-14s (gave up after %d attempts)\n' "$name" "$MAX_ATTEMPTS"
+  printf '  FAIL  %-24s (gave up after %d attempts)\n' "$name" "$MAX_ATTEMPTS"
   printf '%s\n' "$output" | sed 's/^/        /'
   rm -f "$env_file"
   return 1
@@ -105,8 +105,8 @@ render_stack() {
 targets=("$@")
 if [[ ${#targets[@]} -eq 0 ]]; then
   while IFS= read -r dir; do
-    targets+=("$(basename "$dir")")
-  done < <(find "$ROOT/stacks" -mindepth 1 -maxdepth 1 -type d | sort)
+    targets+=("${dir#"$ROOT"/stacks/}")
+  done < <(find "$ROOT/stacks" -mindepth 2 -maxdepth 3 -name docker-compose.yml -printf '%h\n' | sort)
 fi
 
 echo "docker compose ${compose_version}"

@@ -1,7 +1,7 @@
 name: "kvuno"
 
 # Application stack — deploy AFTER postgres database is running.
-# Postgres is managed in the databases stack and reachable via
+# Postgres is managed in the postgres stack and reachable via
 # the shared 'dokploy-network'.
 
 networks:

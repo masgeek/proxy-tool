@@ -1,6 +1,6 @@
 name: "cache"
 
-# Deploy this stack AFTER the databases stack.
+# Deploy this stack AFTER the postgres stack.
 # All services join the shared 'dokploy-network' so other stacks can reach them by hostname.
 #
 # Redis instances are grouped by role rather than one per application, so the

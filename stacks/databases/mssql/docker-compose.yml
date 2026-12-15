@@ -1,6 +1,6 @@
 name: "mssql"
 
-# MSSQL stack — local development only.
+# MSSQL — local development only. Deployed on its own.
 # Reachable by other stacks via 'dokploy-network' at hostname 'mssql'.
 
 networks:
@@ -15,6 +15,9 @@ volumes:
   mssql-data:
     driver: local
     name: mssql-data
+  mssql-backup:
+    driver: local
+    name: mssql-backup
 
 services:
   mssql:
@@ -30,6 +33,11 @@ services:
       - "1433:1433"
     volumes:
       - mssql-data:/var/opt/mssql
+      - mssql-backup:/var/opt/mssql/backup
+      - type: bind
+        source: ./mssql.conf
+        target: /var/opt/mssql/mssql.conf
+        read_only: true
     networks:
       - dokploy-network
       - internal

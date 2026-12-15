@@ -73,7 +73,7 @@ docker compose up -d
 - Port: `127.0.0.1:9805:8000`
 
 ### Databases stack
-- Added `sentry` to `ADDITIONAL_DBS` in `stacks/databases/.env.example`
+- Added `sentry` to `ADDITIONAL_DBS` in `stacks/databases/postgres/.env.example`
 
 ### Pending: Docs review
 - Some `SENTRY_*` env vars were removed pending verification against `https://glitchtip.com/documentation/install#configuration`

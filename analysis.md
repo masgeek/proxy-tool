@@ -57,7 +57,7 @@ All three nginx configs are stale orphans from projects not deployed here.
 
 ### 9. PostgreSQL init script fails on first deploy
 
-`config/init/pgsql/01-init.sql`:
+`stacks/databases/postgres/init/01-init.sql`:
 - `CREATE ROLE fuelrod` — commented out
 - `CREATE DATABASE fuelrod` — commented out
 - `ALTER ROLE fuelrod WITH SUPERUSER` — this fails if the role doesn't exist
@@ -130,11 +130,11 @@ Target services also lack healthchecks.
 
 ### 20. `POSTGRES_SCHEMA` in databases `.env.example` has no consumer
 
-`stacks/databases/.env.example` documents `POSTGRES_SCHEMA`, but no compose file or config references it for the databases stack. It's consumed by Grafana's datasource config, not databases.
+`stacks/databases/postgres/.env.example` documents `POSTGRES_SCHEMA`, but no compose file or config references it for the databases stack. It's consumed by Grafana's datasource config, not databases.
 
 ### 21. `ADDITIONAL_DBS` has no consumer anywhere
 
-`stacks/databases/.env.example:11`: `ADDITIONAL_DBS=akilimo,shirakalu` — not referenced in any compose file or config.
+`stacks/databases/postgres/.env.example:11`: `ADDITIONAL_DBS=akilimo,shirakalu` — not referenced in any compose file or config.
 
 ### 22. pr-automation auto-approves all non-owner PRs
 
