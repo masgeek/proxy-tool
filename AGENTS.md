@@ -52,5 +52,6 @@
 - Fuelrod is split into `fuelrod-api` and `fuelrod-portal`; Fees into `fees-prod` and `fees-dev`.
 - `stacks/databases/<db>/` keep their config files next to the compose file (`postgres.conf`, `postgres/init/`, `mariadb.cnf`, `mssql.conf`), mounted as read-only bind mounts.
 - MSSQL incremental backups: `stacks/databases/mssql/backup.sh full|diff|log` (host cron; FULL recovery model, files in the `mssql-backup` volume), the counterpart of MariaDB binlogs.
+- Postgres archives WAL to the `pg-wal-archive` volume (`/wal-archive`, `archive_mode=on`); the external backup tool must collect and prune it, and `archive_mode` changes need a restart.
 - Each stack has a gitignored `.env` and a tracked `.env.example`; stacks sharing Postgres credentials must match `stacks/databases/postgres/.env`.
 - SonarQube MCP: use USER tokens (project tokens give "Not authorized") and find project keys with `search_my_sonarqube_projects`.

@@ -21,17 +21,33 @@ volumes:
   pgbouncer-data:
     driver: local
     name: pgbouncer-data
+  pg-wal-archive:
+    driver: local
+    name: pg-wal-archive
   db-backup:
     driver: local
     name: db-backup
 
 services:
+  # Makes the WAL archive volume writable by the postgres user (uid 999).
+  wal-archive-init:
+    image: postgis/postgis:17-3.5
+    container_name: postgres-wal-archive-init
+    user: "0"
+    restart: "no"
+    command: ["sh", "-c", "chown postgres:postgres /wal-archive && chmod 750 /wal-archive"]
+    volumes:
+      - pg-wal-archive:/wal-archive
+
   postgres:
     #image: postgres:17
     image: postgis/postgis:17-3.5
     container_name: postgres
     hostname: postgres
     restart: unless-stopped
+    depends_on:
+      wal-archive-init:
+        condition: service_completed_successfully
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
@@ -44,6 +60,7 @@ services:
       - "5432:5432"
     volumes:
       - pgdata-main:/var/lib/postgresql/data
+      - pg-wal-archive:/wal-archive
       - type: bind
         source: ./init
         target: /docker-entrypoint-initdb.d
