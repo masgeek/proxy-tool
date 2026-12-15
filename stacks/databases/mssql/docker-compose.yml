@@ -15,9 +15,6 @@ volumes:
   mssql-data:
     driver: local
     name: mssql-data
-  mssql-backup:
-    driver: local
-    name: mssql-backup
 
 services:
   mssql:
@@ -33,7 +30,6 @@ services:
       - "1433:1433"
     volumes:
       - mssql-data:/var/opt/mssql
-      - mssql-backup:/var/opt/mssql/backup
       - type: bind
         source: ./mssql.conf
         target: /var/opt/mssql/mssql.conf
