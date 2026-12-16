@@ -24,7 +24,7 @@ jobs:
     name: Compose files
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Show runner versions
         run: |
@@ -65,7 +65,7 @@ jobs:
     name: Shell scripts and tracked secrets
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Syntax-check shell scripts
         run: |
