@@ -35,10 +35,7 @@ proxy-tool/
 │   └── dozzle/                ← Docker log viewer  [tunnel only]
 ├── config/
 │   ├── caddy/                 ← Host Caddyfile and per-domain snippets
-│   ├── supervisor/            ← Supervisor process configs (common/, fuelrod/, fees/, akilimo/)
-│   ├── nginx/                 ← NGINX configs
-│   ├── monitoring/            ← Grafana, Prometheus, Loki, Alloy
-│   └── monitoring/            ← (see above)
+│   └── supervisor/            ← Supervisor process configs (common/, fuelrod/, fees/, akilimo/)
 ├── log/
 │   └── supervisor/            ← Bind-mounted log dirs (fees.prod/, fees.dev/)
 ├── IMPROVEMENTS.md            ← reliability/security checklist
@@ -78,12 +75,14 @@ sudo systemctl restart caddy
 
 ### Bind Mount Paths
 
-Bind mount paths in each compose file are **relative to that compose file's directory**. Shared config at the repo root is referenced with `../../`:
+Bind mount paths in each compose file are **relative to that compose file's directory**. Config used by one stack lives in that stack's folder (databases, grafana, loki, prometheus, monitoring). Only config shared by several services stays under `config/`, referenced with `../../`:
 
 ```yaml
-# From stacks/fuelrod-api/docker-compose.yml:
+# From stacks/loki/docker-compose.yml (stack-local config):
+- ./loki-config.yaml:/etc/loki/local-config.yaml:ro       ✓
+# From a stack that mounts shared config:
 - ../../config/supervisor/common:/etc/supervisor/conf.d   ✓
-- ./config/supervisor/common:/etc/supervisor/conf.d       ✗  (resolves to stacks/fuelrod-api/config/...)
+- ./config/supervisor/common:/etc/supervisor/conf.d       ✗  (resolves to stacks/<stack>/config/...)
 ```
 
 ### PostgreSQL Initialisation

@@ -33,9 +33,9 @@ services:
       - "127.0.0.1:9600:3000"
     volumes:
       - grafana_data:/var/lib/grafana
-      - ../../config/monitoring/grafana/provisioning/datasource.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
-      - ../../config/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
-      - ../../config/monitoring/grafana/dashboards/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml
+      - ./provisioning/datasource.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
+      - ./dashboards:/etc/grafana/provisioning/dashboards
+      - ./dashboards/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml
     networks:
       - dokploy-network
       - internal

@@ -90,7 +90,7 @@ Pushing to `develop` triggers `merge-to-develop.yml`, which tries to create a PR
 
 ### 14. Grafana dashboard provisioning does nothing
 
-`config/monitoring/grafana/dashboards/dashboards.yaml` configures a provider that scans a directory with zero JSON dashboard files. Provisioning succeeds but loads nothing.
+`stacks/grafana/dashboards/dashboards.yaml` configures a provider that scans a directory with zero JSON dashboard files. Provisioning succeeds but loads nothing.
 
 ### 15. `application.yml` references non-existent Kafka
 

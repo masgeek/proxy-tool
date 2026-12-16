@@ -9,4 +9,4 @@ docker compose config --quiet
 docker compose up -d
 ```
 
-Prometheus is available at `127.0.0.1:9090`. Configuration and alert rules are mounted from `config/monitoring/prometheus.yml` and `config/monitoring/prometheus/rules/`. Metrics are retained in the named `prometheus-data` volume.
+Prometheus is available at `127.0.0.1:9090`. Configuration and alert rules are mounted from `prometheus.yml` and `rules/` in this folder. Metrics are retained in the named `prometheus-data` volume.

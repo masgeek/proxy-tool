@@ -149,7 +149,7 @@ loki.process "caddy" {
   }
 
   stage.drop {
-    expression        = "(?i)favicon\.ico"
+    expression        = "(?i)favicon\\.ico"
     drop_counter_reason = "favicon"
   }
 }

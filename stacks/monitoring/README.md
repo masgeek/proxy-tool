@@ -39,4 +39,4 @@ Preloaded dashboards include Application Logs, Caddy, Prometheus, Loki Health, D
 
 Prometheus, Grafana, and Loki retain their named volumes. Do not add `--volumes` during normal teardown.
 
-The Docker dashboard uses privileged cAdvisor. Node Exporter runs with host PID and read-only host mounts. Blackbox Exporter uses `config/monitoring/blackbox.yml` to probe public HTTPS services and certificate health. The PostgreSQL exporter uses the shared database credentials, and the Redis exporter uses the production cache password.
+The Docker dashboard uses privileged cAdvisor. Node Exporter runs with host PID and read-only host mounts. Blackbox Exporter uses `stacks/monitoring/blackbox.yml` to probe public HTTPS services and certificate health. The PostgreSQL exporter uses the shared database credentials, and the Redis exporter uses the production cache password.
