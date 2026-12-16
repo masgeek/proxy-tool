@@ -14,7 +14,8 @@ This repository contains independent Docker Compose projects under `stacks/<name
 Copy each stack's example file and fill in real values:
 
 ```bash
-cp stacks/databases/.env.example stacks/databases/.env
+cp stacks/databases/postgres/.env.example stacks/databases/postgres/.env
+cp stacks/databases/mariadb/.env.example stacks/databases/mariadb/.env
 cp stacks/cache/.env.example stacks/cache/.env
 cp stacks/activepieces/.env.example stacks/activepieces/.env
 cp stacks/automation/.env.example stacks/automation/.env
@@ -35,7 +36,8 @@ docker network create dokploy-network
 Deploy database and cache dependencies first:
 
 ```bash
-docker compose -f stacks/databases/docker-compose.yml up -d
+docker compose -f stacks/databases/postgres/docker-compose.yml up -d
+docker compose -f stacks/databases/mariadb/docker-compose.yml up -d
 docker compose -f stacks/cache/docker-compose.yml up -d
 ```
 
@@ -47,7 +49,8 @@ docker compose -f stacks/activepieces/docker-compose.yml up -d
 docker compose -f stacks/monitoring/docker-compose.yml up -d
 docker compose -f stacks/beszel/docker-compose.yml up -d
 docker compose -f stacks/netdata/docker-compose.yml up -d
-docker compose -f stacks/fuelrod/docker-compose.yml up -d
+docker compose -f stacks/fuelrod-api/docker-compose.yml up -d
+docker compose -f stacks/fuelrod-portal/docker-compose.yml up -d
 docker compose -f stacks/farm/docker-compose.yml up -d
 docker compose -f stacks/akilimo/docker-compose.yml up -d
 docker compose -f stacks/akilimo-mcp/docker-compose.yml up -d
@@ -63,7 +66,7 @@ Do not add `--project-directory .` to these commands. Relative bind mounts such 
 
 The Activepieces stack has separate `app` and `worker` services. The app uses the shared PostgreSQL service at `postgres` and Redis at `cache`; the worker connects only to the app and uses a generated worker token.
 
-The PostgreSQL database name is `activepieces`. It is listed in `stacks/databases/.env.example`, but initialization only creates databases when `pgdata-main` is empty. On an existing database volume, create it explicitly with the shared PostgreSQL owner before starting Activepieces.
+The PostgreSQL database name is `activepieces`. It is listed in `stacks/databases/postgres/.env.example`, but initialization only creates databases when `pgdata-main` is empty. On an existing database volume, create it explicitly with the shared PostgreSQL owner before starting Activepieces.
 
 Set these values in `stacks/activepieces/.env`:
 

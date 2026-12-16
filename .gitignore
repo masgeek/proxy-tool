@@ -31,7 +31,7 @@ autobackup.sh
 .env-fees
 .env-fees-prod
 .env-fuelrod
-stacks/databases/.env
+stacks/databases/*/.env
 
 *.log
 data/

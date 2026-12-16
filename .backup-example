@@ -1,42 +1,146 @@
 # =============================================================================
-# BACKUP CONFIGURATION
-# Copy to .backup and fill in values. This file is sourced by fuelrod-backup
-# and must live in the repo root (same directory as docker-compose files).
-# .backup is gitignored — never commit credentials.
+# BACKUP CONFIGURATION for fuelrod-backup
+# Copy to .backup in the repo root and fill in the values.
+# .backup is gitignored: never commit credentials.
+#
+# Every key is documented in the tool's README:
+#   https://github.com/masgeek/fuelrod-backup  (or `fuelrod-backup init --list`)
+# Settings you change later are best made with `fuelrod-backup init --section <name>`,
+# which edits this file in place and keeps a .bak copy.
+#
+# This file matches the stacks in this repo (stacks/databases/postgres, mariadb,
+# mssql). It runs in multi-engine mode: `fuelrod-backup backup --all-engines`.
 # =============================================================================
 
-# -----------------------------------------------------------------------------
-# Database credentials (used by fuelrod-backup)
-# These may duplicate .env values but are kept separate so backup scripts
-# can run independently of the Compose stack.
-# -----------------------------------------------------------------------------
-DB_PASSWORD=change_me
-DB_USERNAME=fuelrod
-DB_SCHEMA=fuelrod
+# ── Shared ───────────────────────────────────────────────────────────────────
+# Where backups are written (ignored by git via db-backup/.gitignore)
+BASE_DIR=./db-backup
+COMPRESS_FILE=true
+CONNECTION_TIMEOUT=30
 
+# Retention: newest backup of each of the last N days / weeks / months, per database.
+# Overrides KEEP_DAYS. Use KEEP_LAST=N instead to keep only the newest N backups.
+RETENTION=daily=7,weekly=4,monthly=6
+
+# Keep BASE_DIR/manifest.json, an index of every backup
+MANIFEST=true
+
+# Warn when a dump is smaller than this fraction of the previous one (a silent failure)
+SIZE_WARN_RATIO=0.5
+
+# Switch an engine off without deleting its settings. MSSQL is local development
+# only in this repo, so it is off by default; remove it from the list to back it up.
+DISABLED_ENGINES=["mssql"]
+
+# ── PostgreSQL (stacks/databases/postgres) ───────────────────────────────────
+# Same values as stacks/databases/postgres/.env (POSTGRES_USER / POSTGRES_PASSWORD).
+# SERVICE is the container name; the dump tools run inside it, so no client
+# install is needed on the host. Port 5432 is published on 127.0.0.1 only.
 PG_USERNAME=fuelrod
 PG_PASSWORD=change_me
-PG_SCHEMA=fuelrod
+PG_HOST=127.0.0.1
+PG_PORT=5432
+PG_USE_DOCKER=true
+PG_SERVICE=postgres
 
-# -----------------------------------------------------------------------------
-# Backup behaviour
-# EXCLUDE_SCHEMAS: comma-separated schemas to skip during backup
-# BACKUP_AGE: delete local backups older than this many days
-# DRY_RUN: set to 1 to test without writing files
-# -----------------------------------------------------------------------------
-EXCLUDE_SCHEMAS=public,postgres
-BACKUP_AGE=5
-DRY_RUN=0
+# ── MariaDB (stacks/databases/mariadb) ───────────────────────────────────────
+# The compose file sets the root password to MARIADB_PASSWORD, so use root with that
+# value. Incremental backups read the binary log (enabled in mariadb.cnf) and need a
+# user allowed to read it; root is.
+MY_USERNAME=root
+MY_PASSWORD=change_me
+MY_HOST=127.0.0.1
+MY_PORT=3306
+MY_USE_DOCKER=true
+MY_SERVICE=maria
 
-# -----------------------------------------------------------------------------
-# Google Drive sync (rclone remote name and destination path)
-# Configure the rclone remote with: rclone config
-# -----------------------------------------------------------------------------
-GDRIVE=your-rclone-remote:db-backup/fuelrod
+# ── MSSQL (stacks/databases/mssql) ───────────────────────────────────────────
+# Only used when "mssql" is removed from DISABLED_ENGINES. Backups are written inside
+# the container (in the mssql-data volume) and copied out; differentials are used
+# for increments.
+MS_USERNAME=sa
+MS_PASSWORD=change_me
+MS_HOST=127.0.0.1
+MS_PORT=1433
+MS_USE_DOCKER=true
+MS_SERVICE=mssql
+MS_BACKUP_DIR=/var/opt/mssql/backups
 
-# -----------------------------------------------------------------------------
-# Health monitoring (optional)
-# Set to a Cronitor, Healthchecks.io, or similar ping URL to be notified
-# when a backup job completes or fails. Leave empty to disable.
-# -----------------------------------------------------------------------------
-MONITOR_URL=
+# ── Incremental backups ──────────────────────────────────────────────────────
+# After a full base, each run stores only what changed (PostgreSQL: changed tables;
+# MariaDB: binary-log events; MSSQL: differential). A chain is capped at
+# INCREMENTAL_KEEP increments, then a new full base is taken.
+# Check what would happen with:  fuelrod-backup incremental check
+INCREMENTAL=true
+INCREMENTAL_KEEP=5
+# Limit increments to some databases (JSON list; blank = all). Per engine:
+# PG_INCREMENTAL_DATABASES, MY_INCREMENTAL_DATABASES, MS_INCREMENTAL_DATABASES.
+# INCREMENTAL_DATABASES=["fuelrod"]
+# Databases that are never backed up (per engine: PG_ / MY_ / MS_BACKUP_EXCLUDE_DATABASES)
+# PG_BACKUP_EXCLUDE_DATABASES=["postgres"]
+
+# ── PostgreSQL WAL archive ───────────────────────────────────────────────────
+# postgres.conf archives WAL to /wal-archive, the pg-wal-archive Docker volume.
+# After every PostgreSQL backup the tool deletes segments older than WAL_KEEP_DAYS from
+# the folder below (it never touches the server's own pg_wal).
+# Find the folder with:
+#   docker volume inspect pg-wal-archive --format '{{ .Mountpoint }}'
+# On Linux that is /var/lib/docker/volumes/pg-wal-archive/_data, which only root can
+# read, so run the backup as root. Keep WAL at least as long as your oldest base backup
+# is needed: the dumps this tool makes do not use WAL, but point-in-time recovery from
+# a pg_basebackup does.
+WAL_PRUNE=true
+WAL_ARCHIVE_DIR=/var/lib/docker/volumes/pg-wal-archive/_data
+WAL_KEEP_DAYS=7
+
+# ── Off-site push (rclone) ───────────────────────────────────────────────────
+# Configure the remote first:  rclone config
+# Separate several destinations with |  (rclone remotes and/or local folders).
+PUSH_REMOTE=your-rclone-remote:db-backup/proxy
+# Newest backups of each database to upload per run (0 = everything)
+PUSH_LATEST=1
+# Never upload a file twice: skip files the local ledger shows as uploaded, and make
+# rclone ignore names the destination already has (full re-uploads usually come from
+# remotes that do not keep modification times).
+PUSH_SKIP_UPLOADED=true
+PUSH_SKIP_EXISTING=true
+# Delete local files after a successful upload. Incremental chains survive this: the
+# chain state is uploaded next to the dumps. Set false if you also `pull` into BASE_DIR.
+PUSH_DELETE_LOCAL=true
+# Upload speed: the tool caps it at 2M/s by default, which is the usual reason a push
+# is slow. 0 = unlimited. Keep PUSH_TPSLIMIT low for Google Drive.
+PUSH_BWLIMIT=0
+PUSH_TPSLIMIT=10
+PUSH_TRANSFERS=4
+# Remote size limit: push prunes the oldest remote backups to fit, and
+# `fuelrod-backup quota` reports usage.
+# PUSH_QUOTA=50G
+# PUSH_QUOTA_TARGET=90
+# PUSH_QUOTA_KEEP=1
+# rclone executable when it is not on PATH
+# RCLONE_CMD=/usr/local/bin/rclone
+
+# ── Hooks ────────────────────────────────────────────────────────────────────
+# PRE_BACKUP_HOOK aborts the backup on a non-zero exit; POST_BACKUP_HOOK only warns.
+# PRE_BACKUP_HOOK=
+# POST_BACKUP_HOOK=
+
+# ── Notifications ────────────────────────────────────────────────────────────
+# NOTIFY_ON: success | failure | all. Best-effort; never changes the exit code.
+# NOTIFY_ON=failure
+# NOTIFY_URL=https://hooks.example.com/backup
+# NOTIFY_HOOK_FAILURE=
+
+# Cronitor monitoring for `fuelrod-backup schedule --cronitor` / `exec`
+# (replaces the old MONITOR_URL ping).
+# CRONITOR_API_KEY=
+
+# ── Encryption at rest (optional) ────────────────────────────────────────────
+# ENCRYPT=false
+# ENCRYPT_TOOL=age                  # age | gpg
+# ENCRYPT_RECIPIENT=
+# ENCRYPT_IDENTITY_FILE=
+
+# ── n8n volume backup (stacks/automation) ────────────────────────────────────
+# Space-separated compose service names of the n8n containers to snapshot
+# N8N_SERVICES=n8n

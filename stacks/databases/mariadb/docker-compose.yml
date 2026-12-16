@@ -1,0 +1,51 @@
+name: "mariadb"
+
+# MariaDB. Deployed on its own: docker compose -f stacks/databases/mariadb/docker-compose.yml up -d
+
+networks:
+  internal:
+    name: internal
+    external: false
+  dokploy-network:
+    name: dokploy-network
+    external: true
+
+volumes:
+  maria_db:
+    driver: local
+    name: maria_db
+
+services:
+  maria:
+    container_name: maria
+    hostname: maria
+    image: mariadb:12.3
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3306:3306"
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD is required}
+      MARIADB_DATABASE: ${MARIADB_DATABASE:?MARIADB_DATABASE is required}
+      MARIADB_USER: ${MARIADB_USER:?MARIADB_USER is required}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD is required}
+      MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "no"
+    volumes:
+      - maria_db:/var/lib/mysql
+      - type: bind
+        source: ./mariadb.cnf
+        target: /etc/mysql/conf.d/mariadb.cnf
+        read_only: true
+    networks:
+      - dokploy-network
+      - internal
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+          cpus: "2.0"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 60s
+      timeout: 10s
+      retries: 5
+      start_period: 40s

@@ -5,7 +5,7 @@ Subtasks for provisioning and configuring the finance applications that back the
 
 Context for every item below:
 
-- PostgreSQL is provided by `stacks/databases` and reachable on `dokploy-network` as hostname `postgres` (port 5432).
+- PostgreSQL is provided by `stacks/databases/postgres` and reachable on `dokploy-network` as hostname `postgres` (port 5432).
 - Redis is provided by `stacks/cache` as `cache` (port 6379).
 - Every app is published on `127.0.0.1:<port>` and exposed through Caddy only.
 - `stacks/budget` runs Firefly III alone on `127.0.0.1:9720`.

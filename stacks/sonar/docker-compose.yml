@@ -1,6 +1,6 @@
 name: "sonar"
 
-# SonarQube stack — deploy AFTER the databases stack.
+# SonarQube stack — deploy AFTER the postgres stack.
 # Requires a 'sonar' database in postgres (created by the databases init scripts).
 # postgres is reachable via the shared 'dokploy-network' network.
 

@@ -13,21 +13,22 @@
   `docker compose --env-file stacks/<stack>/.env -f stacks/<stack>/docker-compose.yml config --quiet`
 - Inspect focused output with `config --services` or `config --images`. Operate on one service with `up -d <service>`, `logs -f <service>`, or `ps` using the same `--env-file` and `-f` arguments.
 - Do not add `--project-directory .`: bind sources such as `../../config/...` and stack-local environment loading rely on the stack directory as the project base.
-- Shell-only verification is `bash -n scripts/*.sh config/init/pgsql/*.sh`; use `shellcheck` when installed. Preserve LF endings for shell files (`.gitattributes`).
+- Shell-only verification is `bash -n scripts/*.sh stacks/databases/postgres/init/*.sh`; use `shellcheck` when installed. Preserve LF endings for shell files (`.gitattributes`).
 - Validate a stack Caddyfile with `caddy adapt --config stacks/<stack>/Caddyfile --adapter caddyfile`; validate the merged host config before reload with `caddy validate --config /etc/caddy/Caddyfile`.
 
 ## Runtime Wiring
 
 - `dokploy-network` is external and must already exist; without Dokploy create it with `docker network create dokploy-network`.
-- Deploy `databases` before PostgreSQL/MariaDB consumers and deploy `cache` separately before Redis consumers. Redis is not part of `databases`.
-- PostgreSQL files in `config/init/pgsql/` and `ADDITIONAL_DBS` run only when `pgdata-main` is empty. Later environment changes do not create databases automatically.
+- `stacks/databases/{postgres,mariadb,mssql}/` are three independent stacks, each deployed on its own with its own `.env` (e.g. `docker compose -f stacks/databases/postgres/docker-compose.yml up -d`). MSSQL was folded in from the old `stacks/mssql`. Compose project names are `postgres`, `mariadb`, `mssql`; moving from the old combined `databases` project needs `docker compose -p databases down` first (fixed container names; named volumes are kept).
+- Deploy `databases/postgres` and `databases/mariadb` before PostgreSQL/MariaDB consumers and deploy `cache` separately before Redis consumers. Redis is not part of `databases`.
+- PostgreSQL files in `stacks/databases/postgres/init/` and `ADDITIONAL_DBS` run only when `pgdata-main` is empty. Later environment changes do not create databases automatically.
 - The network key `internal` usually has explicit `name: internal`, so it is shared across Compose projects despite older docs calling it private per-stack.
 - Explicit container, network, and volume names bypass Compose project isolation; do not assume parallel copies of a stack are safe.
 - Application logs are emitted to Docker stdout and collected by Alloy into Loki. Farm's `uploads` and Fuelrod's `fuelrod-uploads` remain separate data volumes. The separate Netdata stack handles host and container metrics; it does not replace Loki.
 - Netdata uses host PID/network access, the Docker socket, `SYS_ADMIN`, and `SYS_PTRACE`; its web listener is constrained to `127.0.0.1` and exposed publicly only through Caddy.
 - The monitoring stack includes privileged cAdvisor; its Docker and host mounts are intentional and should not be removed without replacing the container dashboard.
 - Grafana is the browser UI for Loki logs; its Caddy route is `logs.munywele.co.ke` and the app is bound to `127.0.0.1:9600`.
-- Do not assume host ports are private: PostgreSQL `5432`, MariaDB `3306`, MSSQL `1433`, and Mailpit SMTP `1025` currently bind all interfaces.
+- Database ports (PostgreSQL `5432`, PgBouncer `6432`, MariaDB `3306`, MSSQL `1433`) bind `127.0.0.1` only; other stacks reach them over `dokploy-network`. Mailpit SMTP `1025` still binds all interfaces.
 
 ## Safety And Workflow
 
@@ -35,5 +36,21 @@
 - Do not run `scripts/dokploy-uninstaller.sh` during normal work; it removes all Docker containers, networks, volumes, configs, and secrets on the host.
 - Do not run `scripts/auto-git-backup.sh` during normal work; it stages all files, commits, rebases, pushes, changes global Git configuration, and may remove a Git lock.
 - Commit only when requested. Use Conventional Commits and split unrelated changes; `fix:` drives patch releases, `feat:` minor releases, and breaking changes must use `!` and/or a `BREAKING CHANGE:` footer.
-- Both `.github/workflows/release.yml` and `bump-and-tag.yml` currently tag and release on pushes to `main`; account for both when changing release automation.
+- `.github/workflows/release.yml` is the only workflow that tags and releases on pushes to `main`.
 - If the SonarQube MCP is available, follow `.github/instructions/sonarqube_mcp.instructions.md`, including disabling automatic analysis during edits and analyzing changed code before re-enabling it.
+
+## Layout And Extra Commands
+
+- `scripts/validate-compose.sh [stack ...]` renders every stack and is run by CI (`validate-compose.yml`).
+- Deploy order: `databases` → `cache` → consumers; `akilimo` before `akilimo-mcp` and `use-uptake`. Other stacks are order independent.
+- `scripts/deploy-caddy.sh` (root-only) installs `config/caddy` into `/etc/caddy` and hard-restarts Caddy. Backups run through the external `fuelrod-backup` tool, configured by `.backup` (copy `.backup-example`) and driven by `scripts/autobackup.sample.sh`; `db-backup/`, `db-restore/`, `uploads/` and `downloads/` hold data and stay out of Git.
+- `stacks/<name>/docker-compose.yml` is self-contained apart from `budget` and `invoice`, which `include:`/`extends:` files under `services/`; bind paths are relative to it, so shared config is `../../config/...`.
+- `config/caddy/` holds the host Caddyfile, with per-domain snippets in `snippets/domains/*.caddy` and a custom Caddy build (see `docs/caddy-builder.md`).
+- `config/supervisor/<app>/` has one `.conf` per process for Laravel apps (Fuelrod, Fees, Akilimo), bind-mounted into containers.
+- `config/monitoring/` holds Prometheus, Loki, Grafana and Alloy (`agent/config.alloy`); Postgres and MariaDB config and init scripts live in their own `stacks/databases/<db>/` folder.
+- `docs/` (ports, Redis instances, MQTT, deployment) may be stale; prefer compose files.
+- Fuelrod is split into `fuelrod-api` and `fuelrod-portal`; Fees into `fees-prod` and `fees-dev`.
+- `stacks/databases/<db>/` keep their config files next to the compose file (`postgres.conf`, `postgres/init/`, `mariadb.cnf`, `mssql.conf`), mounted as read-only bind mounts.
+- Postgres archives WAL to the `pg-wal-archive` volume (`/wal-archive`, `archive_mode=on`); the external backup tool must collect and prune it, and `archive_mode` changes need a restart.
+- Each stack has a gitignored `.env` and a tracked `.env.example`; stacks sharing Postgres credentials must match `stacks/databases/postgres/.env`.
+- SonarQube MCP: use USER tokens (project tokens give "Not authorized") and find project keys with `search_my_sonarqube_projects`.

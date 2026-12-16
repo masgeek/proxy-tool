@@ -1,6 +1,6 @@
 name: "metabase"
 
-# Metabase BI stack — deploy AFTER the databases stack.
+# Metabase BI stack — deploy AFTER the postgres stack.
 # postgres is reachable via the shared 'dokploy-network' network.
 
 networks:

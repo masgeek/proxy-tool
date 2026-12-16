@@ -43,6 +43,18 @@ innodb_stats_on_metadata        = OFF
 innodb_purge_threads            = 2
 innodb_open_files               = 1024
 
+# --- BINARY LOGGING / INCREMENTAL BACKUPS ---
+server_id                       = 1
+log_bin                         = /var/lib/mysql/mysql-bin
+binlog_format                   = ROW
+binlog_row_image                = FULL
+binlog_expire_logs_seconds      = 604800
+sync_binlog                     = 1
+binlog_cache_size               = 4M
+max_binlog_cache_size           = 128M
+binlog_checksum                 = CRC32
+gtid_strict_mode                = ON
+
 # --- THREAD POOL ---
 thread_handling                 = pool-of-threads
 thread_pool_size                = 4
