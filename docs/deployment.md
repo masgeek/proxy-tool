@@ -15,6 +15,7 @@ Copy each stack's example file and fill in real values:
 
 ```bash
 cp stacks/databases/postgres/.env.example stacks/databases/postgres/.env
+cp stacks/databases/mariadb/.env.example stacks/databases/mariadb/.env
 cp stacks/cache/.env.example stacks/cache/.env
 cp stacks/activepieces/.env.example stacks/activepieces/.env
 cp stacks/automation/.env.example stacks/automation/.env
@@ -36,6 +37,7 @@ Deploy database and cache dependencies first:
 
 ```bash
 docker compose -f stacks/databases/postgres/docker-compose.yml up -d
+docker compose -f stacks/databases/mariadb/docker-compose.yml up -d
 docker compose -f stacks/cache/docker-compose.yml up -d
 ```
 
@@ -47,7 +49,8 @@ docker compose -f stacks/activepieces/docker-compose.yml up -d
 docker compose -f stacks/monitoring/docker-compose.yml up -d
 docker compose -f stacks/beszel/docker-compose.yml up -d
 docker compose -f stacks/netdata/docker-compose.yml up -d
-docker compose -f stacks/fuelrod/docker-compose.yml up -d
+docker compose -f stacks/fuelrod-api/docker-compose.yml up -d
+docker compose -f stacks/fuelrod-portal/docker-compose.yml up -d
 docker compose -f stacks/farm/docker-compose.yml up -d
 docker compose -f stacks/akilimo/docker-compose.yml up -d
 docker compose -f stacks/akilimo-mcp/docker-compose.yml up -d

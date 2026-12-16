@@ -9,16 +9,19 @@ Docker Compose orchestration layer for multiple independent application stacks o
 ```
 proxy-tool/
 ├── stacks/                    ← one folder per stack, each self-contained
-│   ├── databases/             ← postgres 17, pgbouncer, mariadb  [deploy first]
+│   ├── databases/             ← independent stacks: postgres/ (+pgbouncer), mariadb/, mssql/  [deploy first]
 │   ├── cache/                 ← Redis  [deploy before Redis consumers]
 │   ├── automation/            ← n8n
 │   ├── activepieces/          ← Activepieces app + worker
 │   ├── monitoring/            ← Grafana, Prometheus, Loki, Alloy
 │   ├── beszel/                ← Beszel hub and host agent
 │   ├── netdata/               ← Netdata host/container metrics
-│   ├── fuelrod/               ← Fuelrod service, SMS portal, SMS gateway
+│   ├── fuelrod-api/           ← Fuelrod API, migration and init jobs
+│   ├── fuelrod-portal/        ← Fuelrod SMS portal
+│   ├── gateway/               ← SMS gateway
 │   ├── farm/                  ← Farm Manager API, web, migrations
-│   ├── akilimo/               ← Akilimo API, use-uptake
+│   ├── akilimo/               ← Akilimo API
+│   ├── use-uptake/            ← Use-Uptake frontend
 │   ├── akilimo-mcp/           ← Akilimo 1.0 MCP server, agent web UI, weather MCP
 │   ├── fees-prod/             ← Production Fee Syncer
 │   ├── fees-dev/              ← Development Fee Syncer
@@ -31,15 +34,13 @@ proxy-tool/
 │   ├── db-tools/              ← Adminer + RedisInsight  [tunnel only]
 │   └── dozzle/                ← Docker log viewer  [tunnel only]
 ├── config/
+│   ├── caddy/                 ← Host Caddyfile and per-domain snippets
 │   ├── supervisor/            ← Supervisor process configs (common/, fuelrod/, fees/, akilimo/)
 │   ├── nginx/                 ← NGINX configs
 │   ├── monitoring/            ← Grafana, Prometheus, Loki, Alloy
-│   ├── beszel/                ← Beszel hub and host agent
-│   ├── netdata/               ← Netdata host/container metrics
-│   └── init/pgsql/            ← PostgreSQL init scripts (run on first container start)
+│   └── monitoring/            ← (see above)
 ├── log/
 │   └── supervisor/            ← Bind-mounted log dirs (fees.prod/, fees.dev/)
-├── stacks/databases/postgres/ ← postgres.conf
 ├── IMPROVEMENTS.md            ← reliability/security checklist
 ├── BACKLOG.md                 ← deferred work items
 └── .backup-example            ← copy to .backup (backup credentials, gitignored)
@@ -80,9 +81,9 @@ sudo systemctl restart caddy
 Bind mount paths in each compose file are **relative to that compose file's directory**. Shared config at the repo root is referenced with `../../`:
 
 ```yaml
-# From stacks/fuelrod/docker-compose.yml:
+# From stacks/fuelrod-api/docker-compose.yml:
 - ../../config/supervisor/common:/etc/supervisor/conf.d   ✓
-- ./config/supervisor/common:/etc/supervisor/conf.d       ✗  (resolves to stacks/fuelrod/config/...)
+- ./config/supervisor/common:/etc/supervisor/conf.d       ✗  (resolves to stacks/fuelrod-api/config/...)
 ```
 
 ### PostgreSQL Initialisation
@@ -99,7 +100,7 @@ On first start (empty data volume) postgres runs `stacks/databases/postgres/init
 | Volume | Created by | Consumed by | Purpose |
 |---|---|---|---|
 | `uploads` | farm | — | Farm uploads |
-| `fuelrod-uploads` | fuelrod | — | Fuelrod uploads |
+| `fuelrod-uploads` | fuelrod-api | — | Fuelrod uploads |
 
 Application services write logs to Docker stdout. Alloy discovers the selected Fuelrod, Fees, Fees Dev, and Akilimo containers through the Docker socket and forwards their logs to Loki. Netdata monitors host and Docker metrics independently.
 
@@ -112,7 +113,7 @@ Application services write logs to Docker stdout. Alloy discovers the selected F
 curl -sSL https://get.dokploy.com | sh
 
 # 2. Copy and configure env files for each stack
-for stack in databases cache activepieces automation monitoring fuelrod farm akilimo akilimo-mcp fees sonar metabase mail mqtt kvuno sentry; do
+for stack in databases/postgres databases/mariadb databases/mssql cache activepieces automation monitoring fuelrod-api fuelrod-portal farm akilimo akilimo-mcp fees-prod fees-dev sonar metabase mail mqtt kvuno sentry; do
   cp stacks/$stack/.env.example stacks/$stack/.env
 done
 # Edit each .env — replace all placeholder values and domains
@@ -130,6 +131,8 @@ docker network create dokploy-network
 
 # 2. Databases — must be first for PostgreSQL/MariaDB consumers
 docker compose -f stacks/databases/postgres/docker-compose.yml up -d
+docker compose -f stacks/databases/mariadb/docker-compose.yml up -d
+docker compose -f stacks/databases/mssql/docker-compose.yml up -d   # local development only
 
 # 3. Cache — separate Redis stack
 docker compose -f stacks/cache/docker-compose.yml up -d
@@ -142,7 +145,8 @@ docker compose -f stacks/activepieces/docker-compose.yml up -d
 docker compose -f stacks/monitoring/docker-compose.yml up -d
 docker compose -f stacks/beszel/docker-compose.yml up -d
 docker compose -f stacks/netdata/docker-compose.yml up -d
-docker compose -f stacks/fuelrod/docker-compose.yml up -d
+docker compose -f stacks/fuelrod-api/docker-compose.yml up -d
+docker compose -f stacks/fuelrod-portal/docker-compose.yml up -d
 docker compose -f stacks/farm/docker-compose.yml up -d
 docker compose -f stacks/akilimo/docker-compose.yml up -d
 docker compose -f stacks/akilimo-mcp/docker-compose.yml up -d   # MCP server, agent web UI, weather and agriculture MCPs (needs the akilimo API)
@@ -231,9 +235,11 @@ Each stack has its own `.env` (gitignored) sourced from `.env.example`. Stacks s
 
 | Stack | Key variables |
 |---|---|
-| `databases` | `POSTGRES_USER/PASSWORD/DB`, `ADDITIONAL_DBS`, `MARIADB_*` |
+| `databases/postgres` | `POSTGRES_USER/PASSWORD/DB`, `ADDITIONAL_DBS` |
+| `databases/mariadb` | `MARIADB_*` |
+| `databases/mssql` | `MSSQL_SA_PASSWORD`, `MSSQL_PID` |
 | `cache` | `REDIS_PASSWORD`, `REDIS_DEV_PASSWORD` |
-| `automation` | `POSTGRES_*` (must match databases), n8n runtime settings |
+| `automation` | `POSTGRES_*` (must match databases/postgres), n8n runtime settings |
 | `activepieces` | `AP_FRONTEND_URL`, `AP_ENCRYPTION_KEY`, `AP_JWT_SECRET`, `AP_WORKER_TOKEN`, `POSTGRES_*`, optional `REDIS_PASSWORD` |
 | `monitoring` | `GRAFANA_*`, `LOKI_*`, shared `POSTGRES_*` and `REDIS_PASSWORD` for exporters |
 | `beszel` | `BESZEL_*`, host port `9625` |
@@ -392,7 +398,7 @@ Each stack keeps its own Caddyfile. Copy the relevant blocks into the host's glo
 | akilimo | API | `stacks/akilimo/Caddyfile` | `90xx` (PHP-FPM), `91xx` (API) |
 | akilimo-mcp | MCP server (`akilimo-mcp.akilimo.org`) | `stacks/akilimo-mcp/Caddyfile` | `9101` |
 | akilimo-mcp | Agent web UI (`agent.akilimo.org`) | `stacks/akilimo-mcp/Caddyfile` | `9102` |
-| fuelrod | API | `stacks/fuelrod/Caddyfile` | `92xx` |
+| fuelrod-api | API | `stacks/fuelrod-api/Caddyfile` | `92xx` |
 | farm | API | `stacks/farm/Caddyfile` | `93xx` |
 | fees-prod | Fee Syncer production | `stacks/fees-prod/Caddyfile` | `9400` |
 | fees-dev | Fee Syncer development | `stacks/fees-dev/Caddyfile` | `9401` |

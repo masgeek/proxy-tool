@@ -43,8 +43,8 @@
 
 - `scripts/validate-compose.sh [stack ...]` renders every stack and is run by CI (`validate-compose.yml`).
 - Deploy order: `databases` → `cache` → consumers; `akilimo` before `akilimo-mcp` and `use-uptake`. Other stacks are order independent.
-- `scripts/deploy-caddy.sh` (root-only) installs `config/caddy` into `/etc/caddy` and hard-restarts Caddy. Only backup samples exist (`scripts/autobackup.sample.sh`); `db-backup/`, `db-restore/`, `uploads/` and `downloads/` hold data and stay out of Git.
-- `stacks/<name>/docker-compose.yml` is self-contained (no `include:`); bind paths are relative to it, so shared config is `../../config/...`.
+- `scripts/deploy-caddy.sh` (root-only) installs `config/caddy` into `/etc/caddy` and hard-restarts Caddy. Backups run through the external `fuelrod-backup` tool, configured by `.backup` (copy `.backup-example`) and driven by `scripts/autobackup.sample.sh`; `db-backup/`, `db-restore/`, `uploads/` and `downloads/` hold data and stay out of Git.
+- `stacks/<name>/docker-compose.yml` is self-contained apart from `budget` and `invoice`, which `include:`/`extends:` files under `services/`; bind paths are relative to it, so shared config is `../../config/...`.
 - `config/caddy/` holds the host Caddyfile, with per-domain snippets in `snippets/domains/*.caddy` and a custom Caddy build (see `docs/caddy-builder.md`).
 - `config/supervisor/<app>/` has one `.conf` per process for Laravel apps (Fuelrod, Fees, Akilimo), bind-mounted into containers.
 - `config/monitoring/` holds Prometheus, Loki, Grafana and Alloy (`agent/config.alloy`); Postgres and MariaDB config and init scripts live in their own `stacks/databases/<db>/` folder.

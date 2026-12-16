@@ -14,8 +14,8 @@ standard ports for compatibility.
 | akilimo-mcp | web | 9102 | 8080 | `stacks/akilimo-mcp/Caddyfile` |
 | akilimo-mcp | weather-mcp | none (internal) | 8080 | none |
 | akilimo-mcp | agriculture-mcp | none (internal) | 8080 | none |
-| fuelrod | api | 9200 | 80 | `stacks/fuelrod/Caddyfile` |
-| fuelrod | portal | 9201 | 80 | `stacks/fuelrod/Caddyfile` |
+| fuelrod | api | 9200 | 80 | `stacks/fuelrod-api/Caddyfile` |
+| fuelrod | portal | 9201 | 80 | `stacks/fuelrod-portal/Caddyfile` |
 | farm | api | 9300 | 3001 | — |
 | farm | web | 9301 | 80 | — |
 | fees-prod | api | 9400 | 80 | `stacks/fees-prod/Caddyfile` |

@@ -1,5 +1,8 @@
 # Maintainability Improvements
 
+> **Historical audit (IITA Internal Use).** Written against an older layout (`compose/services/*.yml`, a combined `databases` stack, `docker-compose.mssql.yml`). Those paths no longer exist; verify every finding against the current `stacks/` compose files and `AGENTS.md` before acting on it.
+
+
 ## 1. Restart Policy Inconsistency
 
 Two policies are used for long-running services where only one should be:

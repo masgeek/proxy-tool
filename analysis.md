@@ -1,5 +1,8 @@
 # Codebase Analysis & Improvement Suggestions
 
+> **Historical audit (IITA Internal Use).** Written against an older layout (`compose/services/*.yml`, a combined `databases` stack, `docker-compose.mssql.yml`). Those paths no longer exist; verify every finding against the current `stacks/` compose files and `AGENTS.md` before acting on it.
+
+
 > **Reanalysis completed:** 2026-05-15 — 85+ files audited, cross-referenced, and verified.
 
 ---

@@ -1,5 +1,8 @@
 # Deployment Improvements
 
+> **Historical audit (IITA Internal Use).** Written against an older layout (`compose/services/*.yml`, a combined `databases` stack, `docker-compose.mssql.yml`). Those paths no longer exist; verify every finding against the current `stacks/` compose files and `AGENTS.md` before acting on it.
+
+
 ## 1. Image Version Pinning
 
 **35 out of 36 service files** use `latest` or a `${VAR:-latest}` fallback. This makes deployments non-reproducible — pulling after an upstream release can silently change behaviour or break services.

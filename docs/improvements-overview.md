@@ -1,5 +1,8 @@
 # Improvement Overview
 
+> **Historical audit (IITA Internal Use).** Written against an older layout (`compose/services/*.yml`, a combined `databases` stack, `docker-compose.mssql.yml`). Those paths no longer exist; verify every finding against the current `stacks/` compose files and `AGENTS.md` before acting on it.
+
+
 Analysis of the current state of this repository across deployment reliability, maintainability, and security hardening. Findings are based on static analysis of all compose files, configs, init scripts, and shell scripts.
 
 ## Priority Table
