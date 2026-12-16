@@ -29,11 +29,11 @@ services:
     volumes:
       - prometheus_data:/prometheus
       - type: bind
-        source: ../../config/monitoring/prometheus.yml
+        source: ./prometheus.yml
         target: /etc/prometheus/prometheus.yml
         read_only: true
       - type: bind
-        source: ../../config/monitoring/prometheus/rules
+        source: ./rules
         target: /etc/prometheus/rules
         read_only: true
     networks:

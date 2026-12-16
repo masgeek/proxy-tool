@@ -44,13 +44,32 @@
 - `scripts/validate-compose.sh [stack ...]` renders every stack and is run by CI (`validate-compose.yml`).
 - Deploy order: `databases` → `cache` → consumers; `akilimo` before `akilimo-mcp` and `use-uptake`. Other stacks are order independent.
 - `scripts/deploy-caddy.sh` (root-only) installs `config/caddy` into `/etc/caddy` and hard-restarts Caddy. Backups run through the external `fuelrod-backup` tool, configured by `.backup` (copy `.backup-example`) and driven by `scripts/autobackup.sample.sh`; `db-backup/`, `db-restore/`, `uploads/` and `downloads/` hold data and stay out of Git.
-- `stacks/<name>/docker-compose.yml` is self-contained apart from `budget` and `invoice`, which `include:`/`extends:` files under `services/`; bind paths are relative to it, so shared config is `../../config/...`.
+- `stacks/<name>/docker-compose.yml` is self-contained apart from `budget` and `invoice`, which `include:`/`extends:` files under `services/`; bind paths are relative to it. Config used by a single stack lives in that stack's folder; only config shared by several services lives in `config/` and is referenced as `../../config/...`.
 - `config/caddy/` holds the host Caddyfile, with per-domain snippets in `snippets/domains/*.caddy` and a custom Caddy build (see `docs/caddy-builder.md`).
-- `config/supervisor/<app>/` has one `.conf` per process for Laravel apps (Fuelrod, Fees, Akilimo), bind-mounted into containers.
-- `config/monitoring/` holds Prometheus, Loki, Grafana and Alloy (`agent/config.alloy`); Postgres and MariaDB config and init scripts live in their own `stacks/databases/<db>/` folder.
+- `config/supervisor/<app>/` has one `.conf` per process for Laravel apps (Fuelrod, Fees, Akilimo). No compose file in this repo currently mounts it, so confirm how it is deployed before editing or deleting. Retired processes were removed, not kept in `disabled/`.
+- Monitoring config lives in each stack folder (`stacks/grafana/{provisioning,dashboards}`, `stacks/loki/loki-config.yaml`, `stacks/prometheus/{prometheus.yml,rules}`, `stacks/monitoring/{blackbox.yml,agent/config.alloy}`); Postgres and MariaDB config and init scripts live in their own `stacks/databases/<db>/` folder.
 - `docs/` (ports, Redis instances, MQTT, deployment) may be stale; prefer compose files.
 - Fuelrod is split into `fuelrod-api` and `fuelrod-portal`; Fees into `fees-prod` and `fees-dev`.
 - `stacks/databases/<db>/` keep their config files next to the compose file (`postgres.conf`, `postgres/init/`, `mariadb.cnf`, `mssql.conf`), mounted as read-only bind mounts.
 - Postgres archives WAL to the `pg-wal-archive` volume (`/wal-archive`, `archive_mode=on`); the external backup tool must collect and prune it, and `archive_mode` changes need a restart.
 - Each stack has a gitignored `.env` and a tracked `.env.example`; stacks sharing Postgres credentials must match `stacks/databases/postgres/.env`.
 - SonarQube MCP: use USER tokens (project tokens give "Not authorized") and find project keys with `search_my_sonarqube_projects`.
+
+<!-- handoff:learnings:begin -->
+## Session Learnings (auto-updated by handoff)
+
+### Implicit Rules
+- Repo is independent Docker Compose stacks under stacks/<name>/; no global build or tests
+- Validate: docker compose --env-file stacks/<s>/.env -f stacks/<s>/docker-compose.yml config --quiet
+- Conventional Commits; fix=patch, feat=minor, ! or BREAKING CHANGE=major; release workflow on push to main
+- Never use worktrees; never add Claude co-author trailer or Generated-with lines
+- Alloy config strings are double-quoted with escape processing; regex backslashes need doubling
+
+### Key Decisions
+- Decision: stack-local config beside compose file — Reason: user asked, mirrors databases stacks
+- Decision: keep config/caddy and config/supervisor — Reason: caddy deployed via deploy-caddy.sh; supervisor mounting unverified
+- Decision: no Co-Authored-By trailer — Reason: global CLAUDE.md forbids it, overrides reminder
+- Decision: commits marked ! (breaking) — Reason: repo release flow; triggers major release on main, user may want to drop
+- Decision: left config/supervisor active confs and 4 unused caddy header snippets — Reason: possibly defined/used on server only
+
+<!-- handoff:learnings:end -->

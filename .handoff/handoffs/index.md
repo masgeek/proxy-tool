@@ -1,0 +1,1 @@
+2026-12-16T10:40:10.490Z | alloy, monitoring config, grafana, loki, prometheus, config cleanup, supervisor, caddy snippets | Goal: fix Alloy load failure + colocate monitoring config with owning stacks. Intent: match databases-stack pattern; onl | 2026-12-16/handoff-2026-12-16T10-40-10-490Z.md

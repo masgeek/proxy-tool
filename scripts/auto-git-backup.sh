@@ -37,6 +37,20 @@ set +a
 
 COMMIT_DELAY="${COMMIT_DELAY:-30}"
 MAX_PUSH_RETRIES="${MAX_PUSH_RETRIES:-3}"
+
+# Abuse / runaway guards. A repo that is written to continuously (a log file,
+# a noisy app, a loop) must not turn into a commit-and-push storm, and
+# `git add -A` must not ship secrets or huge blobs to the remote.
+MIN_SYNC_INTERVAL="${MIN_SYNC_INTERVAL:-300}"      # seconds between commits per repo
+MAX_COMMITS_PER_HOUR="${MAX_COMMITS_PER_HOUR:-6}"  # hard hourly cap per repo
+MAX_FILE_SIZE_MB="${MAX_FILE_SIZE_MB:-10}"         # larger files are never staged
+MAX_FILES_PER_COMMIT="${MAX_FILES_PER_COMMIT:-200}" # bigger changesets trip the breaker
+readonly SENSITIVE_REGEX='(^|/)(\.env(\.[^/]+)?|\.backup|\.Renviron|id_[a-z0-9]+|credentials[^/]*)$|\.(pem|key|p12|pfx|kdbx)$'
+readonly SENSITIVE_ALLOW_REGEX='(^|/)\.env\.(example|sample)$|(^|/)\.backup-example$'
+
+# sync_repo exit code meaning "deferred by a guard; keep pending changes and
+# retry later". The watcher must not clear its pending-change state for it.
+readonly SYNC_DEFERRED=3
 readonly INOTIFY_EXCLUDE='(^|/)\.git(/|$)|(^|/)wp-content/cache(/|$)|(^|/)wp-content/wflogs(/|$)|(^|/)vendor(/|$)'
 
 if [ -z "${REPO_PATHS+x}" ] || [ ${#REPO_PATHS[@]} -eq 0 ]; then
@@ -103,6 +117,63 @@ repo_has_active_process() {
 }
 
 ###############################################################################
+# Abuse guards
+###############################################################################
+
+# Per-repo ledger of sync attempts (epoch seconds, one per line), kept inside
+# .git so it is never committed. Called with the repo as cwd and the flock held.
+SYNC_STATE=".git/autocommit.state"
+
+# Returns 0 if a sync may proceed, 1 (after logging why) if it must be deferred.
+rate_limit_ok() {
+    local repo="$1" now last recent
+    now="$(date +%s)"
+    [ -f "$SYNC_STATE" ] || return 0
+
+    # Keep only the last hour so the ledger cannot grow without bound.
+    awk -v c=$((now - 3600)) '$1 >= c' "$SYNC_STATE" > "${SYNC_STATE}.tmp" 2>/dev/null \
+        && mv -f "${SYNC_STATE}.tmp" "$SYNC_STATE"
+
+    last="$(tail -n1 "$SYNC_STATE" 2>/dev/null)"
+    last="${last:-0}"
+    if [ $((now - last)) -lt "$MIN_SYNC_INTERVAL" ]; then
+        log "[$repo] Rate limit: last sync $((now - last))s ago (min ${MIN_SYNC_INTERVAL}s). Deferring."
+        return 1
+    fi
+
+    recent="$(wc -l < "$SYNC_STATE")"
+    if [ "$recent" -ge "$MAX_COMMITS_PER_HOUR" ]; then
+        log "[$repo] Rate limit: $recent syncs in the last hour (max $MAX_COMMITS_PER_HOUR). Deferring."
+        return 1
+    fi
+    return 0
+}
+
+record_sync() {
+    date +%s >> "$SYNC_STATE"
+}
+
+# Unstage anything that must never be auto-committed: secrets and oversized
+# files. They stay in the working tree; only the commit is protected.
+unstage_unsafe_files() {
+    local repo="$1" f size max_bytes
+    max_bytes=$((MAX_FILE_SIZE_MB * 1024 * 1024))
+
+    while IFS= read -r -d '' f; do
+        if [[ "$f" =~ $SENSITIVE_REGEX ]] && ! [[ "$f" =~ $SENSITIVE_ALLOW_REGEX ]]; then
+            log "[$repo] WARNING: Refusing to commit sensitive file: $f"
+            git reset -q -- "$f" || true
+            continue
+        fi
+        size="$(git cat-file -s ":$f" 2>/dev/null || echo 0)"
+        if [ "$size" -gt "$max_bytes" ]; then
+            log "[$repo] WARNING: Refusing to commit $f ($((size / 1024 / 1024))MB > ${MAX_FILE_SIZE_MB}MB)"
+            git reset -q -- "$f" || true
+        fi
+    done < <(git diff --cached --name-only -z)
+}
+
+###############################################################################
 # Repository Synchronization
 ###############################################################################
 
@@ -124,6 +195,12 @@ sync_repo() {
             log "[$repo] Failed to change directory."
             exit 1
         }
+
+        # Cheap local check first, before any network traffic: a repo that
+        # changes constantly must not cause a fetch/commit/push every cycle.
+        if ! rate_limit_ok "$repo"; then
+            exit "$SYNC_DEFERRED"
+        fi
 
         log "[$repo] Starting repository sync"
 
@@ -179,11 +256,25 @@ sync_repo() {
 
         log "[$repo] Staging changes"
         git add -A
+        unstage_unsafe_files "$repo"
 
         if git diff --cached --quiet; then
             log "[$repo] No changes detected"
             exit 0
         fi
+
+        # Circuit breaker: an abnormally large changeset (mass delete, a
+        # runaway generator, a wrong path) needs a human, not an auto-push.
+        local staged_count
+        staged_count="$(git diff --cached --name-only | wc -l)"
+        if [ "$staged_count" -gt "$MAX_FILES_PER_COMMIT" ]; then
+            log "[$repo] ERROR: $staged_count files staged (max $MAX_FILES_PER_COMMIT). Not committing; review manually."
+            git reset -q || true
+            record_sync
+            exit "$SYNC_DEFERRED"
+        fi
+
+        record_sync
 
         local timestamp
         timestamp="$(date '+%Y-%m-%d %H:%M:%S')"
@@ -349,10 +440,16 @@ watch_repo() {
                         # `|| true`: same errexit hazard as above -- sync_repo
                         # can internally `exit 1`, which bare would kill this
                         # whole watcher (and stop watching the repo forever).
-                        sync_repo "$repo" || true
-                        saw_event=0
-                        event_count=0
-                        event_files=()
+                        sync_rc=0
+                        sync_repo "$repo" || sync_rc=$?
+                        # Deferred by a rate limit or breaker: keep the pending
+                        # state so the next quiet period retries, instead of
+                        # waiting for another file event that may never come.
+                        if [ "$sync_rc" -ne "$SYNC_DEFERRED" ]; then
+                            saw_event=0
+                            event_count=0
+                            event_files=()
+                        fi
                     fi
                 else
                     # read failed for a reason other than timeout: the
