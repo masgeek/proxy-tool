@@ -13,16 +13,18 @@
 # at the end if any step failed, so cron mail or a monitor sees it.
 #   1. doctor        pre-flight checks (warning only)
 #   2. n8n-backup    n8n volume snapshots              (skip: SKIP_N8N=1)
-#   3. backup        every engine in .backup, in parallel; incremental / retention /
-#                    WAL pruning are controlled by .backup (see .backup-example)
-#   4. push          off-site upload to PUSH_REMOTE; files already uploaded are
-#                    skipped, so nothing is sent twice  (skip: SKIP_PUSH=1)
-#   5. quota         report remote usage when PUSH_QUOTA is set
+#   3. backup        every configured engine, in parallel; incremental, retention
+#                    and WAL pruning come from the tool's configuration
+#   4. push          off-site upload; files already uploaded are skipped, so
+#                    nothing is sent twice                (skip: SKIP_PUSH=1)
+#   5. quota         report remote usage                  (enable: RUN_QUOTA=1)
+#
+# This script passes no --config: fuelrod-backup finds its own configuration
+# (see .backup-example for the settings).
 #
 # Environment overrides:
-#   BACKUP_CONFIG   config file (default: <repo root>/.backup)
 #   FUELROD_BACKUP  executable (default: fuelrod-backup, then fr-bkp)
-#   SKIP_N8N=1  SKIP_PUSH=1  SKIP_DOCTOR=1
+#   SKIP_N8N=1  SKIP_PUSH=1  SKIP_DOCTOR=1  RUN_QUOTA=1
 
 set -Euo pipefail
 
@@ -31,14 +33,7 @@ export PATH="$HOME/.local/bin:$PATH"
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$dir"
 
-config="${BACKUP_CONFIG:-$dir/.backup}"
-
 log() { printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
-
-if [[ ! -r "$config" ]]; then
-  log "ERROR: config not found: $config (copy .backup-example to .backup)" >&2
-  exit 2
-fi
 
 if [[ -n "${FUELROD_BACKUP:-}" ]]; then
   fr="$FUELROD_BACKUP"
@@ -61,22 +56,17 @@ if command -v flock >/dev/null 2>&1; then
   fi
 fi
 
-# Whether a key is set (non-empty, uncommented) in the config file.
-has_setting() {
-  grep -Eq "^[[:space:]]*$1=[^[:space:]#]" "$config"
-}
-
 failed=()
 ran=0
 
-# step <label> <fatal|warn> <args...>   runs: $fr --config <file> <args...>
+# step <label> <fatal|warn> <args...>   runs: $fr <args...>
 step() {
   local label="$1" severity="$2"
   shift 2
   log "▶ $label"
   ran=$((ran + 1))
   local started=$SECONDS
-  if "$fr" "$@" --config "$config"; then
+  if "$fr" "$@"; then
     log "✔ $label ($((SECONDS - started))s)"
   else
     local code=$?
@@ -100,13 +90,9 @@ fi
 step "database backup (all engines)" fatal backup --all-engines --no-interactive
 
 if [[ "${SKIP_PUSH:-0}" != "1" ]]; then
-  if has_setting PUSH_REMOTE; then
-    step "off-site push" fatal push --no-interactive
-    if has_setting PUSH_QUOTA; then
-      step "remote quota" warn quota
-    fi
-  else
-    log "PUSH_REMOTE is not set in $config; skipping the off-site push."
+  step "off-site push" fatal push --no-interactive
+  if [[ "${RUN_QUOTA:-0}" == "1" ]]; then
+    step "remote quota" warn quota
   fi
 fi
 
