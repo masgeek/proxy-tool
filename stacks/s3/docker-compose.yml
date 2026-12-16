@@ -44,7 +44,6 @@ volumes:
 
 services:
   s3-init:
-    environment:
     container_name: s3-init
     image: ghcr.io/achtungsoftware/alarik:${S3_TAG:-1.0.0-beta-13}
     restart: "no"

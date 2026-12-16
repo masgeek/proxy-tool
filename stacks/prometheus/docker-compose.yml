@@ -12,7 +12,6 @@ volumes:
 
 services:
   prometheus:
-    environment:
     image: prom/prometheus:v3.17.0
     container_name: prometheus
     hostname: prometheus
