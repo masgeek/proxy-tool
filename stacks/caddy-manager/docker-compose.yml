@@ -55,7 +55,7 @@ services:
     environment:
       DB_USER: ${DB_USERNAME:-caddy}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
-      DB_HOST: ${DB_HOST:-postgres}
+      DB_HOST: ${DB_HOST:-pgbouncer}
       DB_PORT: ${DB_PORT:-5432}
       DB_NAME: ${DB_NAME:-caddy}
       SEED_EMAIL: ${SEED_EMAIL:-admin@caddy.local}
@@ -98,7 +98,7 @@ services:
       SEED_ROLE: ${SEED_ROLE:-admin}
       DB_USER: ${DB_USERNAME:-caddy}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
-      DB_HOST: ${DB_HOST:-postgres}
+      DB_HOST: ${DB_HOST:-pgbouncer}
       DB_PORT: ${DB_PORT:-5432}
       DB_NAME: ${DB_NAME:-caddy}
     healthcheck:

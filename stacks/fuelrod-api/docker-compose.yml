@@ -67,7 +67,7 @@ services:
 
       # Database — host must be the postgres service name, not 127.0.0.1
       DB_CONNECTION: ${DB_CONNECTION:-pgsql}
-      DB_HOST: ${DB_HOST:-postgres}
+      DB_HOST: ${DB_HOST:-pgbouncer}
       DB_PORT: ${DB_PORT:-5432}
       DB_DATABASE: ${DB_DATABASE:?DB_DATABASE must be set}
       DB_USERNAME: ${DB_USERNAME:?DB_USERNAME must be set}
