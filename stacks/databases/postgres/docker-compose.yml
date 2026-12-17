@@ -83,7 +83,7 @@ services:
       start_period: 30s
 
   pgbouncer:
-    image: edoburu/pgbouncer:latest
+    image: edoburu/pgbouncer:${PGBOUNCER_TAG:?PGBOUNCER_TAG must be set to an exact pgbouncer version}
     container_name: pgbouncer
     hostname: pgbouncer
     restart: unless-stopped
