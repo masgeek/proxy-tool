@@ -18,8 +18,9 @@ volumes:
 
 services:
   n8n:
-    #image: docker.n8n.io/n8nio/n8n:${N8N_TAG:-latest}
-    image: n8nio/n8n:${N8N_TAG:-latest}
+    # Pin an exact version in .env (N8N_TAG): 'latest' is deprecated upstream and can
+    # jump across major versions on restart. Check release notes before bumping.
+    image: n8nio/n8n:${N8N_TAG:?N8N_TAG must be set to an exact n8n version}
     container_name: n8n
     hostname: n8n
     restart: unless-stopped
@@ -29,21 +30,25 @@ services:
       # N8N_PROTOCOL: https
       # N8N_PORT: 443
       # N8N_EDITOR_BASE_URL: https://n8n.munywele.co.ke
-      # N8N_PROXY_HOPS: 1
+      N8N_PROXY_HOPS: ${N8N_PROXY_HOPS:-1}
       WEBHOOK_URL: ${N8N_WEBHOOK_URL:?N8N_WEBHOOK_URL must be set}
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: ${N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS:-true}
       N8N_METRICS: ${N8N_METRICS:-true}
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?N8N_ENCRYPTION_KEY must be set}
       N8N_DISABLE_SIGNUP: ${N8N_DISABLE_SIGNUP:-true}
-      QUEUE_HEALTH_CHECK_ACTIVE: ${N8N_QUEUE_HEALTH_CHECK_ACTIVE:-true}
-      # N8N_RUNNERS_ENABLED: ${N8N_RUNNERS_ENABLED:-true}
-      # N8N_RUNNERS_MODE: ${N8N_RUNNERS_MODE:-external}
-      N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN:?N8N_RUNNERS_AUTH_TOKEN must be set}
+      # Task runners run in internal mode by default (n8n 2.x); no token needed.
+      # For external mode uncomment these, the task-runners service below, and
+      # use the n8nio/runners image (the main image no longer bundles the runner).
+      # N8N_RUNNERS_MODE: external
+      # N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN:?N8N_RUNNERS_AUTH_TOKEN must be set}
       EXECUTIONS_DATA_PRUNE: ${N8N_EXECUTIONS_DATA_PRUNE:-true}
-      EXECUTIONS_DATA_MAX_AGE: ${N8N_EXECUTIONS_DATA_MAX_AGE:-14}
-      EXECUTIONS_DATA_PRUNE_MAX_COUNT: ${N8N_EXECUTIONS_DATA_PRUNE_MAX_COUNT:-4}
+      # MAX_AGE is in HOURS (336 = 14 days).
+      EXECUTIONS_DATA_MAX_AGE: ${N8N_EXECUTIONS_DATA_MAX_AGE:-336}
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: ${N8N_EXECUTIONS_DATA_PRUNE_MAX_COUNT:-5000}
       GENERIC_TIMEZONE: ${N8N_TIMEZONE:-UTC}
-      EXECUTIONS_TIMEOUT: ${N8N_EXECUTIONS_TIMEOUT:-60}
+      # Seconds. Default per-workflow timeout, and the ceiling a workflow can set itself.
+      EXECUTIONS_TIMEOUT: ${N8N_EXECUTIONS_TIMEOUT:-900}
+      EXECUTIONS_TIMEOUT_MAX: ${N8N_EXECUTIONS_TIMEOUT_MAX:-3600}
       DB_TYPE: ${N8N_DB_TYPE:-postgresdb}
       DB_POSTGRESDB_HOST: ${POSTGRES_HOST:-postgres}
       DB_POSTGRESDB_PORT: ${POSTGRES_PORT:-5432}
