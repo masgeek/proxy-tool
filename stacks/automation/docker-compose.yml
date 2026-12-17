@@ -18,7 +18,8 @@ volumes:
 
 services:
   n8n:
-    image: docker.n8n.io/n8nio/n8n:${N8N_TAG:-latest}
+    #image: docker.n8n.io/n8nio/n8n:${N8N_TAG:-latest}
+    image: n8nio/n8n:1.81.0:${N8N_TAG:-latest}
     container_name: n8n
     hostname: n8n
     restart: unless-stopped
