@@ -127,6 +127,7 @@ services:
 
       # Webhooks
       GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:?GITHUB_WEBHOOK_SECRET must be set}
+      CALLBACK_SECRET: ${CALLBACK_SECRET:?CALLBACK_SECRET must be set}
 
       # Horizon
       HORIZON_NAME: ${HORIZON_NAME:-Fuelrod}
