@@ -36,11 +36,12 @@ services:
       N8N_METRICS: ${N8N_METRICS:-true}
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?N8N_ENCRYPTION_KEY must be set}
       N8N_DISABLE_SIGNUP: ${N8N_DISABLE_SIGNUP:-true}
-      # Task runners run in internal mode by default (n8n 2.x); no token needed.
-      # For external mode uncomment these, the task-runners service below, and
-      # use the n8nio/runners image (the main image no longer bundles the runner).
-      # N8N_RUNNERS_MODE: external
-      # N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN:?N8N_RUNNERS_AUTH_TOKEN must be set}
+      # External task runners: Code nodes run in the task-runners service below.
+      # Internal mode is deprecated. The broker must listen on 0.0.0.0 so the runner
+      # container can reach it (default is localhost); the shared token authenticates it.
+      N8N_RUNNERS_MODE: external
+      N8N_RUNNERS_BROKER_LISTEN_ADDRESS: 0.0.0.0
+      N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN:?N8N_RUNNERS_AUTH_TOKEN must be set}
       EXECUTIONS_DATA_PRUNE: ${N8N_EXECUTIONS_DATA_PRUNE:-true}
       # MAX_AGE is in HOURS (336 = 14 days).
       EXECUTIONS_DATA_MAX_AGE: ${N8N_EXECUTIONS_DATA_MAX_AGE:-336}
@@ -75,15 +76,24 @@ services:
       - dokploy-network
       - internal
 
-  # task-runners:
-  #   image: n8nio/runners:1.111.0
-  #   container_name: n8n-runners
-  #   environment:
-  #     N8N_RUNNERS_TASK_BROKER_URI: http://n8n:5679
-  #     N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN:?N8N_RUNNERS_AUTH_TOKEN must be set}
-  #     N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: ${N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT:-15}
-  #   depends_on:
-  #     - n8n
-  #   networks:
-  #     - dokploy-network
-  #     - internal
+  task-runners:
+    # The runners image version must match the n8n image version.
+    image: n8nio/runners:${N8N_TAG:?N8N_TAG must be set to an exact n8n version}
+    container_name: n8n-runners
+    hostname: n8n-runners
+    restart: unless-stopped
+    environment:
+      N8N_RUNNERS_TASK_BROKER_URI: http://n8n:5679
+      N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN:?N8N_RUNNERS_AUTH_TOKEN must be set}
+      N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: ${N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT:-15}
+      # Extra Code-node modules in external mode are set via env-overrides in
+      # /etc/n8n-task-runners.json (not container env); third-party packages need a custom image.
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+          cpus: "1.0"
+    depends_on:
+      - n8n
+    networks:
+      - internal
