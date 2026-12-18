@@ -1,6 +1,6 @@
 # Netdata
 
-Netdata is the standalone host and Docker metrics stack. It does not collect or query application logs; those remain in `stacks/monitoring/` through Alloy and Loki.
+Netdata is the standalone host and Docker metrics stack. It does not collect or query application logs; those remain in `stacks/observability/monitoring/` through Alloy and Loki.
 
 ## Setup
 

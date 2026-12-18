@@ -6,6 +6,8 @@ Docker Compose orchestration layer for multiple independent application stacks o
 
 ## Repository Layout
 
+Stacks are grouped by product where they belong together (`fuelrod/`, `fees/`, `akilimo/`, `observability/`, `databases/`). Each leaf folder is still an independent Compose project with its own `docker-compose.yml`, `.env` and `.env.example`; the group folder is only for organisation. Pass the nested name to the validator, e.g. `scripts/validate-compose.sh fuelrod/api`.
+
 ```
 proxy-tool/
 ├── stacks/                    ← one folder per stack, each self-contained
@@ -13,9 +15,14 @@ proxy-tool/
 │   ├── cache/                 ← Redis  [deploy before Redis consumers]
 │   ├── automation/            ← n8n
 │   ├── activepieces/          ← Activepieces app + worker
-│   ├── monitoring/            ← Grafana, Prometheus, Loki, Alloy
-│   ├── beszel/                ← Beszel hub and host agent
-│   ├── netdata/               ← Netdata host/container metrics
+│   ├── observability/         ← monitoring and log tooling
+│   │   ├── monitoring/        ← Alloy agent, cAdvisor, exporters
+│   │   ├── grafana/           ← Grafana (Loki logs UI)
+│   │   ├── loki/              ← Loki
+│   │   ├── prometheus/        ← Prometheus
+│   │   ├── beszel/            ← Beszel hub and host agent
+│   │   ├── netdata/           ← Netdata host/container metrics
+│   │   └── dozzle/            ← Docker log viewer  [tunnel only]
 │   ├── fuelrod/               ← Fuelrod (api, portal, gateway)
 │   │   ├── api/               ← API, migration and init jobs
 │   │   ├── portal/            ← SMS portal
@@ -35,7 +42,6 @@ proxy-tool/
 │   ├── kvuno/                 ← Kvuno API + web
 │   ├── sentry/                ← GlitchTip error tracking (Sentry-compatible)
 │   ├── db-tools/              ← Adminer + RedisInsight  [tunnel only]
-│   └── dozzle/                ← Docker log viewer  [tunnel only]
 ├── config/
 │   ├── caddy/                 ← Host Caddyfile and per-domain snippets
 │   └── supervisor/            ← Supervisor process configs (common/, fuelrod/, fees/, akilimo/)
@@ -78,10 +84,10 @@ sudo systemctl restart caddy
 
 ### Bind Mount Paths
 
-Bind mount paths in each compose file are **relative to that compose file's directory**. Config used by one stack lives in that stack's folder (databases, grafana, loki, prometheus, monitoring). Only config shared by several services stays under `config/`, referenced with `../../`:
+Bind mount paths in each compose file are **relative to that compose file's directory**. Config used by one stack lives in that stack's folder (databases, observability/*). Only config shared by several services stays under `config/`, referenced with `../../`:
 
 ```yaml
-# From stacks/loki/docker-compose.yml (stack-local config):
+# From stacks/observability/loki/docker-compose.yml (stack-local config):
 - ./loki-config.yaml:/etc/loki/local-config.yaml:ro       ✓
 # From a stack that mounts shared config:
 - ../../config/supervisor/common:/etc/supervisor/conf.d   ✓
@@ -102,7 +108,7 @@ On first start (empty data volume) postgres runs `stacks/databases/postgres/init
 | Volume | Created by | Consumed by | Purpose |
 |---|---|---|---|
 | `uploads` | farm | — | Farm uploads |
-| `fuelrod-uploads` | fuelrod-api | — | Fuelrod uploads |
+| `fuelrod-uploads` | fuelrod/api | — | Fuelrod uploads |
 
 Application services write logs to Docker stdout. Alloy discovers the selected Fuelrod, Fees, Fees Dev, and Akilimo containers through the Docker socket and forwards their logs to Loki. Netdata monitors host and Docker metrics independently.
 
@@ -115,7 +121,7 @@ Application services write logs to Docker stdout. Alloy discovers the selected F
 curl -sSL https://get.dokploy.com | sh
 
 # 2. Copy and configure env files for each stack
-for stack in databases/postgres databases/mariadb databases/mssql cache activepieces automation monitoring fuelrod/api fuelrod/portal fuelrod/gateway farm akilimo/api akilimo/mcp akilimo/use-uptake fees/prod fees/dev sonar metabase mail mqtt kvuno sentry; do
+for stack in databases/postgres databases/mariadb databases/mssql cache activepieces automation observability/monitoring observability/grafana observability/loki observability/prometheus observability/beszel observability/netdata observability/dozzle fuelrod/api fuelrod/portal fuelrod/gateway farm akilimo/api akilimo/mcp akilimo/use-uptake fees/prod fees/dev sonar metabase mail mqtt kvuno sentry; do
   cp stacks/$stack/.env.example stacks/$stack/.env
 done
 # Edit each .env — replace all placeholder values and domains
@@ -144,9 +150,9 @@ docker compose -f stacks/automation/docker-compose.yml up -d
 docker compose -f stacks/activepieces/docker-compose.yml up -d
 
 # 5. Monitoring, Beszel, Netdata, and applications
-docker compose -f stacks/monitoring/docker-compose.yml up -d
-docker compose -f stacks/beszel/docker-compose.yml up -d
-docker compose -f stacks/netdata/docker-compose.yml up -d
+docker compose -f stacks/observability/monitoring/docker-compose.yml up -d
+docker compose -f stacks/observability/beszel/docker-compose.yml up -d
+docker compose -f stacks/observability/netdata/docker-compose.yml up -d
 docker compose -f stacks/fuelrod/api/docker-compose.yml up -d
 docker compose -f stacks/fuelrod/portal/docker-compose.yml up -d
 docker compose -f stacks/farm/docker-compose.yml up -d
@@ -171,7 +177,7 @@ docker compose -f stacks/sentry/docker-compose.yml up -d
 ```bash
 # On the server — deploy only when needed
 docker compose -f stacks/db-tools/docker-compose.yml up -d   # Adminer + RedisInsight
-docker compose -f stacks/dozzle/docker-compose.yml up -d     # Dozzle
+docker compose -f stacks/observability/dozzle/docker-compose.yml up -d     # Dozzle
 ```
 
 ### Open the SSH tunnel
@@ -202,7 +208,7 @@ Open your browser while the SSH session is active. The tunnel closes when you ex
 ```bash
 # On the server — never leave these running unattended
 docker compose -f stacks/db-tools/docker-compose.yml down
-docker compose -f stacks/dozzle/docker-compose.yml down
+docker compose -f stacks/observability/dozzle/docker-compose.yml down
 ```
 
 ### Add to SSH config (optional convenience)
@@ -228,8 +234,8 @@ Use the stack-local guide when configuring or troubleshooting a specific stack:
 
 - [Fees production](stacks/fees/prod/README.md) and [Fees development](stacks/fees/dev/README.md) — independent Fee Syncer deployments.
 - [Activepieces](stacks/activepieces/README.md) — app/worker split, database setup, secrets, and worker token.
-- [Netdata](stacks/netdata/README.md) — host metrics, privileged mounts, and Caddy access.
-- [Monitoring](stacks/monitoring/README.md) — Grafana, Prometheus, Loki, Alloy, and log UI.
+- [Netdata](stacks/observability/netdata/README.md) — host metrics, privileged mounts, and Caddy access.
+- [Monitoring](stacks/observability/monitoring/README.md) — Grafana, Prometheus, Loki, Alloy, and log UI.
 
 ## Environment Files
 
@@ -243,15 +249,15 @@ Each stack has its own `.env` (gitignored) sourced from `.env.example`. Stacks s
 | `cache` | `REDIS_PASSWORD`, `REDIS_DEV_PASSWORD` |
 | `automation` | `POSTGRES_*` (must match databases/postgres), n8n runtime settings |
 | `activepieces` | `AP_FRONTEND_URL`, `AP_ENCRYPTION_KEY`, `AP_JWT_SECRET`, `AP_WORKER_TOKEN`, `POSTGRES_*`, optional `REDIS_PASSWORD` |
-| `monitoring` | `GRAFANA_*`, `LOKI_*`, shared `POSTGRES_*` and `REDIS_PASSWORD` for exporters |
-| `beszel` | `BESZEL_*`, host port `9625` |
-| `netdata` | `NETDATA_*` |
-| `fees-prod` | Production Fee Syncer settings |
-| `fees-dev` | Development Fee Syncer settings |
-| `fuelrod` | `FUELROD_TAG`, `FUELROD_DOMAIN`, `PORTAL_DOMAIN`, `GATEWAY_DOMAIN` |
+| `observability/monitoring` | `GRAFANA_*`, `LOKI_*`, shared `POSTGRES_*` and `REDIS_PASSWORD` for exporters |
+| `observability/beszel` | `BESZEL_*`, host port `9625` |
+| `observability/netdata` | `NETDATA_*` |
+| `fees/prod` | Production Fee Syncer settings |
+| `fees/dev` | Development Fee Syncer settings |
+| `fuelrod/api`, `fuelrod/portal`, `fuelrod/gateway` | `FUELROD_TAG`, `PORTAL_TAG`, `FUELROD_DOMAIN`, `PORTAL_DOMAIN`, `GATEWAY_DOMAIN` (see each stack's `.env.example`) |
 | `farm` | `FARM_TAG`, `POSTGRES_*`, `JWT_SECRET`, `DEFAULT_PASSWORD` |
-| `akilimo` | `AKILIMO_TAG`, `USE_UPTAKE_TAG`, `AKILIMO_DOMAIN`, `MARIADB_*` |
-| `akilimo-mcp` | `AKILIMO_MCP_TAG`, `AKILIMO_WEB_TAG`, `AKILIMO_WEATHER_TAG`, `AKILIMO_AGRICULTURE_TAG`, `AKILIMO_MCP_*` |
+| `akilimo/api`, `akilimo/use-uptake` | `AKILIMO_TAG`, `USE_UPTAKE_TAG`, `AKILIMO_DOMAIN`, `MARIADB_*` |
+| `akilimo/mcp` | `AKILIMO_MCP_TAG`, `AKILIMO_WEB_TAG`, `AKILIMO_WEATHER_TAG`, `AKILIMO_AGRICULTURE_TAG`, `AKILIMO_MCP_*` |
 | `kvuno` | `KVUNO_API_KEY`, `KVUNO_DOMAIN`, `DB_*`, `REDIS_*` |
 | `kvuno-ui` | `KVUNO_WEB_*` |
 | `sentry` | `DB_*`, `REDIS_*`, `DJANGO_SECRET_KEY`, `SENTRY_URL`, `MAILGUN_*` |
@@ -259,7 +265,7 @@ Each stack has its own `.env` (gitignored) sourced from `.env.example`. Stacks s
 | `metabase` | `METABASE_DOMAIN`, `POSTGRES_*` |
 | `mail` | `MAILPIT_DOMAIN` |
 | `db-tools` | `ADMINER_DEFAULT_SERVER`, `ADMINER_DESIGN` |
-| `dozzle` | `DOZZLE_HOSTNAME` |
+| `observability/dozzle` | `DOZZLE_HOSTNAME` |
 
 ---
 
@@ -405,8 +411,8 @@ Each stack keeps its own Caddyfile. Copy the relevant blocks into the host's glo
 | fees-prod | Fee Syncer production | `stacks/fees/prod/Caddyfile` | `9400` |
 | fees-dev | Fee Syncer development | `stacks/fees/dev/Caddyfile` | `9401` |
 | use-uptake | Web | `stacks/akilimo/use-uptake/Caddyfile` | `95xx` |
-| monitoring | Grafana | `stacks/monitoring/Caddyfile` | `9600` |
-| netdata | Host metrics | `stacks/netdata/Caddyfile` | `19999` |
+| monitoring | Grafana | `stacks/observability/monitoring/Caddyfile` | `9600` |
+| netdata | Host metrics | `stacks/observability/netdata/Caddyfile` | `19999` |
 | automation | n8n | `stacks/automation/Caddyfile` | `9700` |
 | activepieces | Activepieces app | `stacks/activepieces/Caddyfile` | `9710` |
 | kvuno | API | `stacks/kvuno/Caddyfile` | `9800` |

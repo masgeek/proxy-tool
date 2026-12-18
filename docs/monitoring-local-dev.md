@@ -6,16 +6,16 @@ The monitoring stack provides Grafana, Prometheus, Loki, and Alloy. Netdata is a
 
 - Docker Engine with Docker Compose v2
 - Ports 3100 and 19999 available locally if testing directly
-- A stack `.env` with the Loki values from `stacks/monitoring/.env.example`
+- A stack `.env` with the Loki values from `stacks/observability/monitoring/.env.example`
 
 ## Deploy the stack
 
 ```bash
-cp stacks/monitoring/.env.example stacks/monitoring/.env
+cp stacks/observability/monitoring/.env.example stacks/observability/monitoring/.env
 # Edit the copied file if the defaults need to be changed.
-docker compose -f stacks/monitoring/docker-compose.yml config --quiet
-docker compose -f stacks/monitoring/docker-compose.yml up -d
-docker compose -f stacks/netdata/docker-compose.yml up -d
+docker compose -f stacks/observability/monitoring/docker-compose.yml config --quiet
+docker compose -f stacks/observability/monitoring/docker-compose.yml up -d
+docker compose -f stacks/observability/netdata/docker-compose.yml up -d
 ```
 
 The stack requires the external `dokploy-network`; create it first when it does not exist:
@@ -54,8 +54,8 @@ logcli --addr=http://127.0.0.1:3100 \
 ## Tear down
 
 ```bash
-docker compose -f stacks/monitoring/docker-compose.yml down
-docker compose -f stacks/netdata/docker-compose.yml down
+docker compose -f stacks/observability/monitoring/docker-compose.yml down
+docker compose -f stacks/observability/netdata/docker-compose.yml down
 ```
 
 This preserves the named Loki, Alloy, and Netdata volumes. Do not add `--volumes` unless permanent monitoring data should be deleted.

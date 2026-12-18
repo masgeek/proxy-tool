@@ -2,7 +2,7 @@
 
 ## Source Of Truth
 
-- This is a collection of independent Docker Compose projects under `stacks/<name>/`, not an application with a repository-wide build or test suite.
+- This is a collection of independent Docker Compose projects under `stacks/<name>/` or, for grouped products (`fuelrod`, `fees`, `akilimo`, `observability`, `databases`), `stacks/<group>/<name>/`, not an application with a repository-wide build or test suite.
 - Trust compose files, stack `.env.example` files, Caddyfiles, and scripts over `README.md`, `CLAUDE.md`, and `docs/deployment.md`; verify any prose that conflicts with those executable sources.
 - Public HTTP services currently bind host ports, usually on `127.0.0.1`, and are routed by snippets in `stacks/<name>/Caddyfile`. Compose files do not define Traefik labels. Merge snippets into the host Caddyfile rather than editing an assumed generated config.
 
@@ -42,12 +42,12 @@
 ## Layout And Extra Commands
 
 - `scripts/validate-compose.sh [stack ...]` renders every stack and is run by CI (`validate-compose.yml`).
-- Deploy order: `databases` → `cache` → consumers; `akilimo` before `akilimo-mcp` and `use-uptake`. Other stacks are order independent.
+- Deploy order: `databases` → `cache` → consumers; `akilimo/api` before `akilimo/mcp` and `akilimo/use-uptake`. Other stacks are order independent.
 - `scripts/deploy-caddy.sh` (root-only) installs `config/caddy` into `/etc/caddy` and hard-restarts Caddy. Backups run through the external `fuelrod-backup` tool, configured by `.backup` (copy `.backup-example`) and driven by `scripts/autobackup.sample.sh`; `db-backup/`, `db-restore/`, `uploads/` and `downloads/` hold data and stay out of Git.
 - `stacks/<name>/docker-compose.yml` is self-contained apart from `budget` and `invoice`, which `include:`/`extends:` files under `services/`; bind paths are relative to it. Config used by a single stack lives in that stack's folder; only config shared by several services lives in `config/` and is referenced as `../../config/...`.
 - `config/caddy/` holds the host Caddyfile, with per-domain snippets in `snippets/domains/*.caddy` and a custom Caddy build (see `docs/caddy-builder.md`).
 - `config/supervisor/<app>/` has one `.conf` per process for Laravel apps (Fuelrod, Fees, Akilimo). No compose file in this repo currently mounts it, so confirm how it is deployed before editing or deleting. Retired processes were removed, not kept in `disabled/`.
-- Monitoring config lives in each stack folder (`stacks/grafana/{provisioning,dashboards}`, `stacks/loki/loki-config.yaml`, `stacks/prometheus/{prometheus.yml,rules}`, `stacks/monitoring/{blackbox.yml,agent/config.alloy}`); Postgres and MariaDB config and init scripts live in their own `stacks/databases/<db>/` folder.
+- Monitoring config lives in each stack folder (`stacks/observability/grafana/{provisioning,dashboards}`, `stacks/observability/loki/loki-config.yaml`, `stacks/observability/prometheus/{prometheus.yml,rules}`, `stacks/observability/monitoring/{blackbox.yml,agent/config.alloy}`); Postgres and MariaDB config and init scripts live in their own `stacks/databases/<db>/` folder.
 - `docs/` (ports, Redis instances, MQTT, deployment) may be stale; prefer compose files.
 - Fuelrod lives in `stacks/fuelrod/{api,portal}/` (independent stacks); Fees in `stacks/fees/{prod,dev}/`; Akilimo in `stacks/akilimo/{api,mcp,use-uptake}/`; the SMS gateway in `stacks/fuelrod/gateway/`.
 - `stacks/databases/<db>/` keep their config files next to the compose file (`postgres.conf`, `postgres/init/`, `mariadb.cnf`, `mssql.conf`), mounted as read-only bind mounts.
