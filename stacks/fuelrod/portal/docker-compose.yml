@@ -19,7 +19,7 @@ volumes:
 
 services:
   sms-portal:
-    image: masgeek/fuelrod-sms-portal:${PORTAL_TAG:?PORTAL_TAG must be set}
+    image: ghcr.io/masgeek/fuelrod-sms-portal:${PORTAL_TAG:?PORTAL_TAG must be set}
     hostname: sms-portal
     container_name: sms-portal
     restart: unless-stopped

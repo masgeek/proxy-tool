@@ -1,4 +1,4 @@
-name: "fuelrod"
+name: "fuelrod-gateway"
 
 # Application stack — deploy AFTER databases and automation stacks.
 # postgres, maria, redis, and n8n are in their own Coolify resources

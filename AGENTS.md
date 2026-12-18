@@ -49,7 +49,7 @@
 - `config/supervisor/<app>/` has one `.conf` per process for Laravel apps (Fuelrod, Fees, Akilimo). No compose file in this repo currently mounts it, so confirm how it is deployed before editing or deleting. Retired processes were removed, not kept in `disabled/`.
 - Monitoring config lives in each stack folder (`stacks/grafana/{provisioning,dashboards}`, `stacks/loki/loki-config.yaml`, `stacks/prometheus/{prometheus.yml,rules}`, `stacks/monitoring/{blackbox.yml,agent/config.alloy}`); Postgres and MariaDB config and init scripts live in their own `stacks/databases/<db>/` folder.
 - `docs/` (ports, Redis instances, MQTT, deployment) may be stale; prefer compose files.
-- Fuelrod is split into `fuelrod-api` and `fuelrod-portal`; Fees into `fees-prod` and `fees-dev`.
+- Fuelrod lives in `stacks/fuelrod/{api,portal}/` (independent stacks); Fees in `stacks/fees/{prod,dev}/`; Akilimo in `stacks/akilimo/{api,mcp,use-uptake}/`; the SMS gateway in `stacks/fuelrod/gateway/`.
 - `stacks/databases/<db>/` keep their config files next to the compose file (`postgres.conf`, `postgres/init/`, `mariadb.cnf`, `mssql.conf`), mounted as read-only bind mounts.
 - Postgres archives WAL to the `pg-wal-archive` volume (`/wal-archive`, `archive_mode=on`); the external backup tool must collect and prune it, and `archive_mode` changes need a restart.
 - Each stack has a gitignored `.env` and a tracked `.env.example`; stacks sharing Postgres credentials must match `stacks/databases/postgres/.env`.
