@@ -9,17 +9,17 @@ standard ports for compatibility.
 
 | Stack | Service | Host port | Container port | Caddyfile |
 |-------|---------|-----------|----------------|-----------|
-| akilimo | api | 9100 | 80 | `stacks/akilimo/Caddyfile` |
-| akilimo-mcp | mcp | 9101 | 3000 | `stacks/akilimo-mcp/Caddyfile` |
-| akilimo-mcp | web | 9102 | 8080 | `stacks/akilimo-mcp/Caddyfile` |
+| akilimo | api | 9100 | 80 | `stacks/akilimo/api/Caddyfile` |
+| akilimo-mcp | mcp | 9101 | 3000 | `stacks/akilimo/mcp/Caddyfile` |
+| akilimo-mcp | web | 9102 | 8080 | `stacks/akilimo/mcp/Caddyfile` |
 | akilimo-mcp | weather-mcp | none (internal) | 8080 | none |
 | akilimo-mcp | agriculture-mcp | none (internal) | 8080 | none |
-| fuelrod | api | 9200 | 80 | `stacks/fuelrod-api/Caddyfile` |
-| fuelrod | portal | 9201 | 80 | `stacks/fuelrod-portal/Caddyfile` |
+| fuelrod | api | 9200 | 80 | `stacks/fuelrod/api/Caddyfile` |
+| fuelrod | portal | 9201 | 80 | `stacks/fuelrod/portal/Caddyfile` |
 | farm | api | 9300 | 3001 | — |
 | farm | web | 9301 | 80 | — |
-| fees-prod | api | 9400 | 80 | `stacks/fees-prod/Caddyfile` |
-| fees-dev | api | 9401 | 80 | `stacks/fees-dev/Caddyfile` |
+| fees-prod | api | 9400 | 80 | `stacks/fees/prod/Caddyfile` |
+| fees-dev | api | 9401 | 80 | `stacks/fees/dev/Caddyfile` |
 | use-uptake | web | 9500 | 4242 | — |
 | s3 | s3 api | 9612 | 8080 | `stacks/s3/Caddyfile` |
 | s3 | console | 9614 | 3000 | `stacks/s3/Caddyfile` |

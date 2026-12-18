@@ -16,15 +16,18 @@ proxy-tool/
 │   ├── monitoring/            ← Grafana, Prometheus, Loki, Alloy
 │   ├── beszel/                ← Beszel hub and host agent
 │   ├── netdata/               ← Netdata host/container metrics
-│   ├── fuelrod-api/           ← Fuelrod API, migration and init jobs
-│   ├── fuelrod-portal/        ← Fuelrod SMS portal
-│   ├── gateway/               ← SMS gateway
+│   ├── fuelrod/               ← Fuelrod (api, portal, gateway)
+│   │   ├── api/               ← API, migration and init jobs
+│   │   ├── portal/            ← SMS portal
+│   │   └── gateway/           ← SMS gateway
 │   ├── farm/                  ← Farm Manager API, web, migrations
-│   ├── akilimo/               ← Akilimo API
-│   ├── use-uptake/            ← Use-Uptake frontend
-│   ├── akilimo-mcp/           ← Akilimo 1.0 MCP server, agent web UI, weather MCP
-│   ├── fees-prod/             ← Production Fee Syncer
-│   ├── fees-dev/              ← Development Fee Syncer
+│   ├── akilimo/               ← Akilimo stacks
+│   │   ├── api/               ← Akilimo API
+│   │   ├── mcp/               ← Akilimo 1.0 MCP server, agent web UI, weather MCP
+│   │   └── use-uptake/        ← Use-Uptake frontend
+│   ├── fees/
+│   │   ├── prod/              ← Production Fee Syncer
+│   │   └── dev/               ← Development Fee Syncer
 │   ├── sonar/                 ← SonarQube  [optional]
 │   ├── metabase/              ← Metabase BI  [optional]
 │   ├── mail/                  ← Mailpit SMTP relay  [optional]
@@ -112,7 +115,7 @@ Application services write logs to Docker stdout. Alloy discovers the selected F
 curl -sSL https://get.dokploy.com | sh
 
 # 2. Copy and configure env files for each stack
-for stack in databases/postgres databases/mariadb databases/mssql cache activepieces automation monitoring fuelrod-api fuelrod-portal farm akilimo akilimo-mcp fees-prod fees-dev sonar metabase mail mqtt kvuno sentry; do
+for stack in databases/postgres databases/mariadb databases/mssql cache activepieces automation monitoring fuelrod/api fuelrod/portal fuelrod/gateway farm akilimo/api akilimo/mcp akilimo/use-uptake fees/prod fees/dev sonar metabase mail mqtt kvuno sentry; do
   cp stacks/$stack/.env.example stacks/$stack/.env
 done
 # Edit each .env — replace all placeholder values and domains
@@ -144,13 +147,13 @@ docker compose -f stacks/activepieces/docker-compose.yml up -d
 docker compose -f stacks/monitoring/docker-compose.yml up -d
 docker compose -f stacks/beszel/docker-compose.yml up -d
 docker compose -f stacks/netdata/docker-compose.yml up -d
-docker compose -f stacks/fuelrod-api/docker-compose.yml up -d
-docker compose -f stacks/fuelrod-portal/docker-compose.yml up -d
+docker compose -f stacks/fuelrod/api/docker-compose.yml up -d
+docker compose -f stacks/fuelrod/portal/docker-compose.yml up -d
 docker compose -f stacks/farm/docker-compose.yml up -d
-docker compose -f stacks/akilimo/docker-compose.yml up -d
-docker compose -f stacks/akilimo-mcp/docker-compose.yml up -d   # MCP server, agent web UI, weather and agriculture MCPs (needs the akilimo API)
-docker compose -f stacks/fees-prod/docker-compose.yml up -d
-docker compose -f stacks/fees-dev/docker-compose.yml up -d
+docker compose -f stacks/akilimo/api/docker-compose.yml up -d
+docker compose -f stacks/akilimo/mcp/docker-compose.yml up -d   # MCP server, agent web UI, weather and agriculture MCPs (needs the akilimo API)
+docker compose -f stacks/fees/prod/docker-compose.yml up -d
+docker compose -f stacks/fees/dev/docker-compose.yml up -d
 docker compose -f stacks/kvuno/docker-compose.yml up -d
 docker compose -f stacks/sentry/docker-compose.yml up -d
 ```
@@ -223,7 +226,7 @@ Then just run `ssh munywele-tools` and all ports are forwarded automatically.
 
 Use the stack-local guide when configuring or troubleshooting a specific stack:
 
-- [Fees production](stacks/fees-prod/README.md) and [Fees development](stacks/fees-dev/README.md) — independent Fee Syncer deployments.
+- [Fees production](stacks/fees/prod/README.md) and [Fees development](stacks/fees/dev/README.md) — independent Fee Syncer deployments.
 - [Activepieces](stacks/activepieces/README.md) — app/worker split, database setup, secrets, and worker token.
 - [Netdata](stacks/netdata/README.md) — host metrics, privileged mounts, and Caddy access.
 - [Monitoring](stacks/monitoring/README.md) — Grafana, Prometheus, Loki, Alloy, and log UI.
@@ -268,7 +271,7 @@ The repository does not contain an active backup or migration toolchain. Use the
 
 ## Caddy
 
-Caddy is used as the host-level reverse proxy for WordPress-based stacks (Akilimo, and others as added). Each stack that uses Caddy keeps its own `Caddyfile` inside the stack directory (e.g. `stacks/akilimo/Caddyfile`). Copy the relevant blocks into the host's global Caddyfile.
+Caddy is used as the host-level reverse proxy for WordPress-based stacks (Akilimo, and others as added). Each stack that uses Caddy keeps its own `Caddyfile` inside the stack directory (e.g. `stacks/akilimo/api/Caddyfile`). Copy the relevant blocks into the host's global Caddyfile.
 
 ### Common Commands
 
@@ -394,14 +397,14 @@ Each stack keeps its own Caddyfile. Copy the relevant blocks into the host's glo
 
 | Stack | Service | Caddyfile | Port |
 |---|---|---|---|
-| akilimo | API | `stacks/akilimo/Caddyfile` | `90xx` (PHP-FPM), `91xx` (API) |
-| akilimo-mcp | MCP server (`akilimo-mcp.akilimo.org`) | `stacks/akilimo-mcp/Caddyfile` | `9101` |
-| akilimo-mcp | Agent web UI (`agent.akilimo.org`) | `stacks/akilimo-mcp/Caddyfile` | `9102` |
-| fuelrod-api | API | `stacks/fuelrod-api/Caddyfile` | `92xx` |
+| akilimo | API | `stacks/akilimo/api/Caddyfile` | `90xx` (PHP-FPM), `91xx` (API) |
+| akilimo-mcp | MCP server (`akilimo-mcp.akilimo.org`) | `stacks/akilimo/mcp/Caddyfile` | `9101` |
+| akilimo-mcp | Agent web UI (`agent.akilimo.org`) | `stacks/akilimo/mcp/Caddyfile` | `9102` |
+| fuelrod/api | API | `stacks/fuelrod/api/Caddyfile` | `92xx` |
 | farm | API | `stacks/farm/Caddyfile` | `93xx` |
-| fees-prod | Fee Syncer production | `stacks/fees-prod/Caddyfile` | `9400` |
-| fees-dev | Fee Syncer development | `stacks/fees-dev/Caddyfile` | `9401` |
-| use-uptake | Web | `stacks/use-uptake/Caddyfile` | `95xx` |
+| fees-prod | Fee Syncer production | `stacks/fees/prod/Caddyfile` | `9400` |
+| fees-dev | Fee Syncer development | `stacks/fees/dev/Caddyfile` | `9401` |
+| use-uptake | Web | `stacks/akilimo/use-uptake/Caddyfile` | `95xx` |
 | monitoring | Grafana | `stacks/monitoring/Caddyfile` | `9600` |
 | netdata | Host metrics | `stacks/netdata/Caddyfile` | `19999` |
 | automation | n8n | `stacks/automation/Caddyfile` | `9700` |

@@ -49,13 +49,13 @@ docker compose -f stacks/activepieces/docker-compose.yml up -d
 docker compose -f stacks/monitoring/docker-compose.yml up -d
 docker compose -f stacks/beszel/docker-compose.yml up -d
 docker compose -f stacks/netdata/docker-compose.yml up -d
-docker compose -f stacks/fuelrod-api/docker-compose.yml up -d
-docker compose -f stacks/fuelrod-portal/docker-compose.yml up -d
+docker compose -f stacks/fuelrod/api/docker-compose.yml up -d
+docker compose -f stacks/fuelrod/portal/docker-compose.yml up -d
 docker compose -f stacks/farm/docker-compose.yml up -d
-docker compose -f stacks/akilimo/docker-compose.yml up -d
-docker compose -f stacks/akilimo-mcp/docker-compose.yml up -d
-docker compose -f stacks/fees-prod/docker-compose.yml up -d
-docker compose -f stacks/fees-dev/docker-compose.yml up -d
+docker compose -f stacks/akilimo/api/docker-compose.yml up -d
+docker compose -f stacks/akilimo/mcp/docker-compose.yml up -d
+docker compose -f stacks/fees/prod/docker-compose.yml up -d
+docker compose -f stacks/fees/dev/docker-compose.yml up -d
 docker compose -f stacks/kvuno/docker-compose.yml up -d
 docker compose -f stacks/sentry/docker-compose.yml up -d
 ```
