@@ -9,7 +9,7 @@ networks:
     external: true
 
 services:
-  api:
+  akilimo-api:
     container_name: akilimo-api
     image: ghcr.io/iita-akilimo/akilimo-api:${AKILIMO_TAG:?AKILIMO_TAG must be set}
     hostname: akilimo-api
