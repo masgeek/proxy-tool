@@ -53,7 +53,7 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-production}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       DB_DRIVER: postgresql
-      DB_HOST: ${DB_HOST:-postgres}
+      DB_HOST: ${DB_HOST:-pgbouncer}
       DB_PORT: ${DB_PORT:-5432}
       DB_USER: ${DB_USERNAME:?DB_USERNAME must be set}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
@@ -167,7 +167,7 @@ services:
       # JSON log lines for aggregation (structlog; development = console output).
       ENVIRONMENT: ${ENVIRONMENT:-production}
       DB_DRIVER: postgresql
-      DB_HOST: ${DB_HOST:-postgres}
+      DB_HOST: ${DB_HOST:-pgbouncer}
       DB_PORT: ${DB_PORT:-5432}
       DB_USER: ${DB_USERNAME:?DB_USERNAME must be set}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}

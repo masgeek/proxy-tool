@@ -52,7 +52,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       TRUST_PROXY: ${TRUST_PROXY:-true}
       DB_CLIENT: pg
-      DB_HOST: ${DB_HOST:-postgres}
+      DB_HOST: ${DB_HOST:-pgbouncer}
       DB_PORT: ${DB_PORT:-5432}
       DB_NAME: ${DB_NAME:-shortener}
       DB_USER: ${DB_USERNAME:?DB_USERNAME must be set}

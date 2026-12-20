@@ -9,17 +9,17 @@ standard ports for compatibility.
 
 | Stack | Service | Host port | Container port | Caddyfile |
 |-------|---------|-----------|----------------|-----------|
-| akilimo | api | 9100 | 80 | `stacks/akilimo/Caddyfile` |
-| akilimo-mcp | mcp | 9101 | 3000 | `stacks/akilimo-mcp/Caddyfile` |
-| akilimo-mcp | web | 9102 | 8080 | `stacks/akilimo-mcp/Caddyfile` |
+| akilimo | api | 9100 | 80 | `stacks/akilimo/api/Caddyfile` |
+| akilimo-mcp | mcp | 9101 | 3000 | `stacks/akilimo/mcp/Caddyfile` |
+| akilimo-mcp | web | 9102 | 8080 | `stacks/akilimo/mcp/Caddyfile` |
 | akilimo-mcp | weather-mcp | none (internal) | 8080 | none |
 | akilimo-mcp | agriculture-mcp | none (internal) | 8080 | none |
-| fuelrod | api | 9200 | 80 | `stacks/fuelrod-api/Caddyfile` |
-| fuelrod | portal | 9201 | 80 | `stacks/fuelrod-portal/Caddyfile` |
+| fuelrod | api | 9200 | 80 | `stacks/fuelrod/api/Caddyfile` |
+| fuelrod | portal | 9201 | 80 | `stacks/fuelrod/portal/Caddyfile` |
 | farm | api | 9300 | 3001 | — |
 | farm | web | 9301 | 80 | — |
-| fees-prod | api | 9400 | 80 | `stacks/fees-prod/Caddyfile` |
-| fees-dev | api | 9401 | 80 | `stacks/fees-dev/Caddyfile` |
+| fees-prod | api | 9400 | 80 | `stacks/fees/prod/Caddyfile` |
+| fees-dev | api | 9401 | 80 | `stacks/fees/dev/Caddyfile` |
 | use-uptake | web | 9500 | 4242 | — |
 | s3 | s3 api | 9612 | 8080 | `stacks/s3/Caddyfile` |
 | s3 | console | 9614 | 3000 | `stacks/s3/Caddyfile` |
@@ -87,11 +87,11 @@ media repo — so the Caddy snippet is the only artifact tracked here.
 |---------|-----------|----------------|-----------|
 | loki | 3100 | 3100 | — |
 | prometheus | 9090 | 9090 | — |
-| grafana | 9600 | 3000 | `stacks/monitoring/Caddyfile` |
+| grafana | 9600 | 3000 | `stacks/observability/monitoring/Caddyfile` |
 | alloy | — (exposed, not published) | 12345 | — |
-| beszel | hub | 9625 | 8090 | `stacks/beszel/Caddyfile` |
+| beszel | hub | 9625 | 8090 | `stacks/observability/beszel/Caddyfile` |
 | beszel | agent | — (exposed, not published) | 45876 | — |
-| netdata | 19999 | 19999 | `stacks/netdata/Caddyfile` |
+| netdata | 19999 | 19999 | `stacks/observability/netdata/Caddyfile` |
 
 ## Automation stacks
 

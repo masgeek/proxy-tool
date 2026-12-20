@@ -46,16 +46,16 @@ Then deploy application stacks in dependency order:
 ```bash
 docker compose -f stacks/automation/docker-compose.yml up -d
 docker compose -f stacks/activepieces/docker-compose.yml up -d
-docker compose -f stacks/monitoring/docker-compose.yml up -d
-docker compose -f stacks/beszel/docker-compose.yml up -d
-docker compose -f stacks/netdata/docker-compose.yml up -d
-docker compose -f stacks/fuelrod-api/docker-compose.yml up -d
-docker compose -f stacks/fuelrod-portal/docker-compose.yml up -d
+docker compose -f stacks/observability/monitoring/docker-compose.yml up -d
+docker compose -f stacks/observability/beszel/docker-compose.yml up -d
+docker compose -f stacks/observability/netdata/docker-compose.yml up -d
+docker compose -f stacks/fuelrod/api/docker-compose.yml up -d
+docker compose -f stacks/fuelrod/portal/docker-compose.yml up -d
 docker compose -f stacks/farm/docker-compose.yml up -d
-docker compose -f stacks/akilimo/docker-compose.yml up -d
-docker compose -f stacks/akilimo-mcp/docker-compose.yml up -d
-docker compose -f stacks/fees-prod/docker-compose.yml up -d
-docker compose -f stacks/fees-dev/docker-compose.yml up -d
+docker compose -f stacks/akilimo/api/docker-compose.yml up -d
+docker compose -f stacks/akilimo/mcp/docker-compose.yml up -d
+docker compose -f stacks/fees/prod/docker-compose.yml up -d
+docker compose -f stacks/fees/dev/docker-compose.yml up -d
 docker compose -f stacks/kvuno/docker-compose.yml up -d
 docker compose -f stacks/sentry/docker-compose.yml up -d
 ```
@@ -95,17 +95,17 @@ docker compose -f stacks/activepieces/docker-compose.yml up -d
 curl http://127.0.0.1:9710/api/v1/health
 ```
 
-Fees production and development are independent Compose projects. Start `fees-prod` and `fees-dev` separately; a production update does not restart the development container. Merge each stack's Caddy snippet into the host Caddyfile.
+Fees production and development are independent Compose projects. Start `stacks/fees/prod` and `stacks/fees/dev` separately; a production update does not restart the development container. Merge each stack's Caddy snippet into the host Caddyfile.
 
 ## Beszel
 
-The standalone Beszel stack runs the hub on `127.0.0.1:9625` and an agent internally. Start the hub first, open `http://127.0.0.1:9625` through an SSH tunnel, create a universal token under **Settings → Tokens**, and set it in `stacks/beszel/.env`. The agent auto-registers with the hub and does not require a per-system public key:
+The standalone Beszel stack runs the hub on `127.0.0.1:9625` and an agent internally. Start the hub first, open `http://127.0.0.1:9625` through an SSH tunnel, create a universal token under **Settings → Tokens**, and set it in `stacks/observability/beszel/.env`. The agent auto-registers with the hub and does not require a per-system public key:
 
 ```dotenv
 BESZEL_UNIVERSAL_TOKEN=<token from Settings → Tokens>
 ```
 
-The hub UI can also be exposed at `beszel.munywele.co.ke` using `stacks/beszel/Caddyfile`.
+The hub UI can also be exposed at `beszel.munywele.co.ke` using `stacks/observability/beszel/Caddyfile`.
 
 ## Caddy Routing
 
@@ -115,7 +115,7 @@ Merge the relevant stack snippet into the host Caddyfile. Activepieces uses:
 flow.munywele.co.ke → 127.0.0.1:9710
 ```
 
-The monitoring stack uses Grafana, Prometheus, Loki, Alloy, cAdvisor, PostgreSQL Exporter, and Redis Exporter. Set `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `REDIS_PASSWORD` in `stacks/monitoring/.env` to enable the database/cache dashboards. Grafana provides the browser UI for Loki logs at `logs.munywele.co.ke` through the Caddy snippet, while the separate `stacks/netdata/` stack monitors host and container metrics.
+The monitoring stack uses Grafana, Prometheus, Loki, Alloy, cAdvisor, PostgreSQL Exporter, and Redis Exporter. Set `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `REDIS_PASSWORD` in `stacks/observability/monitoring/.env` to enable the database/cache dashboards. Grafana provides the browser UI for Loki logs at `logs.munywele.co.ke` through the Caddy snippet, while the separate `stacks/observability/netdata/` stack monitors host and container metrics.
 
 Validate before restarting:
 

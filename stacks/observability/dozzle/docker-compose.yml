@@ -4,8 +4,8 @@ name: "dozzle"
 # Access via SSH tunnel only — no public Traefik exposure.
 # See README.md § "Accessing Internal Tools via SSH Tunnel".
 #
-# Bring up:  docker compose -f stacks/dozzle/docker-compose.yml up -d
-# Take down: docker compose -f stacks/dozzle/docker-compose.yml down
+# Bring up:  docker compose -f stacks/observability/dozzle/docker-compose.yml up -d
+# Take down: docker compose -f stacks/observability/dozzle/docker-compose.yml down
 
 networks:
   dokploy-network:

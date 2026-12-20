@@ -13,7 +13,7 @@
 	# One access log for every site, rather than a file per domain. Domains that
 	# are added later are covered automatically, there is one rotation policy to
 	# reason about, and the file is collected into Loki by Alloy (see
-	# stacks/monitoring/agent/config.alloy), so Caddy requests are searchable in
+	# stacks/observability/monitoring/agent/config.alloy), so Caddy requests are searchable in
 	# Grafana alongside every other service.
 	#
 	# roll_* makes Caddy rotate the file itself, so no logrotate configuration is
