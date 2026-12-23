@@ -15,7 +15,7 @@ volumes:
 
 services:
   grafana:
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     container_name: grafana
     hostname: grafana
     restart: unless-stopped
